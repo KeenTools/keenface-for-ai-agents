@@ -1,34 +1,40 @@
-# KeenFace for AI Agents
+<h1 align="center">KeenFace for AI Agents</h1>
 
-Create 3D heads from photos with your AI agent. Use [KeenFace Studio MCP](#keenface-studio-mcp) in chat or the [KeenFace API](#keenface-api) in code.
+<p align="center">
+  Create 3D heads from photos with your AI agent.<br>
+  <a href="https://keenface.ai/studio">KeenFace Studio</a> ·
+  <a href="https://keenface.ai/features">Features</a> ·
+  <a href="https://keenface.ai/docs">API docs</a>
+</p>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/keenface-still.webp">
   <img src="assets/keenface.webp" width="100%" alt="One portrait, the animated 3D head and a close-up of the same expression in clay and wireframe.">
 </picture>
 
-We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. Its full GLB includes [51 ARKit blendshapes](https://keenface.ai/features#arkit-blendshapes) and [4K PBR skin textures](https://keenface.ai/features#production-ready-texture). The MetaHuman ZIP contains an FBX head template in [MetaHuman topology](https://keenface.ai/features#metahuman-topology).
+We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. Its full GLB includes [51 ARKit blendshapes](https://keenface.ai/features#arkit-blendshapes) and [4K PBR textures](https://keenface.ai/features#production-ready-texture). The MetaHuman ZIP contains an FBX template in [MetaHuman topology](https://keenface.ai/features#metahuman-topology).
 
-## KeenFace Studio MCP
+## Get started
 
-**Copy this to your AI agent** · [View skill](skills/keenface-studio/SKILL.md)
+Copy this to your AI agent.
 
 ```text
-Install the keenface-studio skill
-from KeenTools/keenface-for-ai-agents
-on GitHub. Add the MCP server
-https://mcp.keenface.ai/mcp
-using Streamable HTTP and OAuth.
+Install both skills in this project
+from the GitHub repository
+KeenTools/keenface-for-ai-agents
 ```
 
-**Example** · Attach a photo or ask for an upload link.
+| Skill | Example prompt |
+| --- | --- |
+| [KeenFace Studio MCP](skills/keenface-studio/SKILL.md) | Set up KeenFace Studio MCP and build a head from this photo. Show me the price first. |
+| [KeenFace API](skills/keenface-api/SKILL.md) | Write a Python script that turns a photo into a MetaHuman ZIP after I approve the cost. |
 
-> Turn this portrait into a 3D head. Show me the settings and price, then wait for my approval.
+Attach a photo in chat or ask for an upload link.
 
 <details>
 <summary>MCP guide for humans</summary>
 
-Install the Studio skill in your project with the [Skills CLI](https://skills.sh/docs/cli). You can also use the MCP server on its own.
+Install the Studio skill with the [Skills CLI](https://skills.sh/docs/cli) or connect directly to the MCP server.
 
 ```sh
 npx skills add KeenTools/keenface-for-ai-agents --skill keenface-studio
@@ -60,25 +66,10 @@ Run `/mcp`, select `keenface` and sign in.
 
 </details>
 
-## KeenFace API
-
-**Copy this to your coding agent** · [View skill](skills/keenface-api/SKILL.md)
-
-```text
-Install the keenface-api skill
-from KeenTools/keenface-for-ai-agents
-on GitHub. Use the API reference at
-https://keenface.ai/docs/reference.md
-```
-
-**Example**
-
-> Write a Python script that turns a portrait into a MetaHuman ZIP. Have the script show the price and wait for my approval before creating the head.
-
 <details>
 <summary>API guide for humans</summary>
 
-Install the API skill in your project. It works without MCP.
+Install the API skill without connecting to MCP.
 
 ```sh
 npx skills add KeenTools/keenface-for-ai-agents --skill keenface-api
