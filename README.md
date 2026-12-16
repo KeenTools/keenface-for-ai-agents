@@ -11,12 +11,14 @@ We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-86
 
 ## KeenFace Studio MCP
 
-**Copy this to your AI agent**
+**Copy this to your AI agent** · [View skill](skills/keenface-studio/SKILL.md)
 
 ```text
-Set up KeenFace Studio MCP for me.
-Use https://mcp.keenface.ai/mcp
-with Streamable HTTP and OAuth.
+Install the keenface-studio skill
+from KeenTools/keenface-for-ai-agents
+on GitHub. Add the MCP server
+https://mcp.keenface.ai/mcp
+using Streamable HTTP and OAuth.
 ```
 
 **Example** · Attach a photo or ask for an upload link.
@@ -25,6 +27,12 @@ with Streamable HTTP and OAuth.
 
 <details>
 <summary>MCP guide for humans</summary>
+
+Install the Studio skill in your project with the [Skills CLI](https://skills.sh/docs/cli). You can also use the MCP server on its own.
+
+```sh
+npx skills add KeenTools/keenface-for-ai-agents --skill keenface-studio
+```
 
 Add `keenface` as a remote **Streamable HTTP** server in your MCP client.
 
@@ -54,19 +62,27 @@ Run `/mcp`, select `keenface` and sign in.
 
 ## KeenFace API
 
-Point your coding agent to [AGENTS.md](AGENTS.md#keenface-api-v2).
+**Copy this to your coding agent** · [View skill](skills/keenface-api/SKILL.md)
 
 ```text
-Write a Python script to export
-a MetaHuman ZIP from a portrait.
-Use the KeenFace API documented at
+Install the keenface-api skill
+from KeenTools/keenface-for-ai-agents
+on GitHub. Use the API reference at
 https://keenface.ai/docs/reference.md
-Have the script show the price and
-wait for my approval.
 ```
+
+**Example**
+
+> Write a Python script that turns a portrait into a MetaHuman ZIP. Have the script show the price and wait for my approval before creating the head.
 
 <details>
 <summary>API guide for humans</summary>
+
+Install the API skill in your project. It works without MCP.
+
+```sh
+npx skills add KeenTools/keenface-for-ai-agents --skill keenface-api
+```
 
 [Create an API key](https://keenface.ai/api-keys) and set it as the `KEENFACE_API_KEY` environment variable. Studio and the API share credits but keep heads separate.
 

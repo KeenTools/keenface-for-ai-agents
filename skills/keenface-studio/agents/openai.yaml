@@ -1,0 +1,10 @@
+interface:
+  display_name: "KeenFace Studio"
+  short_description: "Create and export 3D heads with KeenFace Studio MCP"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "keenface"
+      description: "KeenFace Studio MCP"
+      transport: "streamable_http"
+      url: "https://mcp.keenface.ai/mcp"

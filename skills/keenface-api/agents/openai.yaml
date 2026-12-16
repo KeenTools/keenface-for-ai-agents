@@ -1,0 +1,3 @@
+interface:
+  display_name: "KeenFace API"
+  short_description: "Build photo-to-3D integrations with the KeenFace API"
