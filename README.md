@@ -1,13 +1,13 @@
-# KeenFace for Agents
+# KeenFace for AI Agents
 
 Create 3D heads from photos with [KeenFace Studio MCP](#keenface-studio-mcp) or the [KeenFace API](#keenface-api).
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/keenface-still.webp">
-  <img src="assets/keenface.webp" width="100%" alt="A single portrait and the resulting animated head, shown with skin textures, in clay and as a wireframe.">
+  <img src="assets/keenface.webp" width="100%" alt="One portrait, the animated 3D head and a close-up of the same expression in clay and wireframe.">
 </picture>
 
-We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. The full GLB has MetaHuman topology and 51 ARKit blendshapes.
+We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. The full GLB includes 51 ARKit blendshapes.
 
 ## KeenFace Studio MCP
 

@@ -35,3 +35,5 @@ curl --fail-with-body 'https://api.keenface.ai/v2/heads?dry_run=true' \
 With `blendshapes=arkit`, the full GLB includes 51 targets. Match them by name in `mesh.extras.targetNames`. KeenFace omits `tongueOut`.
 
 Accounts with locked downloads receive a preview GLB without blendshapes.
+
+For an OBJ or MetaHuman archive, set `mesh_format` to `obj` or `metahuman` and omit `blendshapes`.
