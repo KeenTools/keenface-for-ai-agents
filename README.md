@@ -1,16 +1,23 @@
 # KeenFace for Agents
 
-Turn a portrait or a set of photos into a textured 3D head in [KeenFace Studio](https://keenface.ai/studio). The full GLB includes 51 ARKit blendshapes for facial animation.
+Create 3D heads from photos with [KeenFace Studio MCP](#keenface-studio-mcp) or the [KeenFace API](#keenface-api).
 
-## Connect over MCP
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/keenface-still.webp">
+  <img src="assets/keenface.webp" width="100%" alt="A single portrait and the resulting animated head, shown with skin textures, in clay and as a wireframe.">
+</picture>
 
-In your AI assistant, add a remote MCP server named `keenface`. Choose **Streamable HTTP** and paste this URL.
+We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. The full GLB has MetaHuman topology and 51 ARKit blendshapes.
+
+## KeenFace Studio MCP
+
+Add `keenface` to your AI assistant as a remote MCP server. Choose **Streamable HTTP** and enter this URL.
 
 ```text
 https://mcp.keenface.ai/mcp
 ```
 
-Sign in with your KeenFace account via OAuth. You don't need an API key or a local server.
+Sign in to [KeenFace Studio](https://keenface.ai/studio) via OAuth. You don't need an API key.
 
 <details>
 <summary>Connect from Codex CLI or Claude Code</summary>
@@ -33,18 +40,16 @@ Run `/mcp`, select `keenface` and sign in.
 
 </details>
 
-## Try it
-
 Check the connection without spending credits.
 
 > How many KeenFace credits do I have? Can I download the full GLB?
 
-Attach a portrait or ask for an upload link.
+Attach a photo or ask for an upload link.
 
-> Prepare a KeenFace head from this photo. Show me the settings and price before I approve the build.
+> Make a 3D head from this photo. Show me the settings and price, then wait for my approval.
 
-After the build, ask for the private Studio link and available downloads.
+## KeenFace API
 
-## For developers
+Call the [REST API](https://keenface.ai/docs/reference) with an [API key](https://keenface.ai/api-keys). Studio and the API share credits but store heads separately.
 
-[Agent instructions](AGENTS.md) · [API reference](https://keenface.ai/docs/reference) · [OpenAPI schema](https://keenface.ai/docs/schema.yaml)
+[Agent guide](AGENTS.md) · [OpenAPI schema](https://keenface.ai/docs/schema.yaml)

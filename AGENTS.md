@@ -1,8 +1,8 @@
 # KeenFace agent guide
 
-Use [MCP](README.md#connect-over-mcp) for Studio and the [REST API](https://keenface.ai/docs/reference) for scripts. They share credits but keep separate head libraries.
+Use [KeenFace Studio MCP](README.md#keenface-studio-mcp) for interactive work and the [KeenFace API](https://keenface.ai/docs/reference) for scripts and apps. They share credits but store heads separately.
 
-## Studio via MCP
+## KeenFace Studio MCP
 
 1. Check the balance, price and download access with `get_account`.
 2. Use `add_photos` for attachments or direct image URLs. If needed, offer a browser upload with `create_photo_upload_link`, then collect IDs with `get_upload_link_photos`.
@@ -12,7 +12,7 @@ Use [MCP](README.md#connect-over-mcp) for Studio and the [REST API](https://keen
 
 On `failed`, explain the error. `restore_failed_head_photos` is free. `retry_failed_head` starts a new paid build and requires fresh approval.
 
-## REST API v2
+## KeenFace API v2
 
 Read the [OpenAPI schema](https://keenface.ai/docs/schema.yaml) for request and response types. Load an [API key](https://keenface.ai/api-keys) from `KEENFACE_API_KEY`. Keep it out of chat, logs and source control.
 
@@ -31,5 +31,7 @@ curl --fail-with-body 'https://api.keenface.ai/v2/heads?dry_run=true' \
 1. Show `credits.cost` and check `credits.sufficient`. After approval, submit the same input to `POST /v2/heads` with a unique `Idempotency-Key`. Save `id`. Reuse the same input and key for network retries within 24 hours.
 2. Poll `GET /v2/heads/{id}?wait=600` while `queued` or `running`. Continue only on `completed`. On `failed`, report `error` and stop.
 3. Request `GET /v2/heads/{id}/model?mesh_format=glb&blendshapes=arkit`. Read the JSON `event`. On `retry-after`, wait `data.time_sec` seconds and repeat. On `redirect`, start downloading `data.url` within 20 seconds without sending the API key.
+
+With `blendshapes=arkit`, the full GLB includes 51 targets. Match them by name in `mesh.extras.targetNames`. KeenFace omits `tongueOut`.
 
 Accounts with locked downloads receive a preview GLB without blendshapes.
