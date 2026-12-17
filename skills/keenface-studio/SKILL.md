@@ -1,7 +1,10 @@
 ---
 name: keenface-studio
 description: Use KeenFace Studio MCP to build a 3D head from photos in chat, check an existing Studio head, or export it as GLB, OBJ or a MetaHuman template.
+license: Apache-2.0
 ---
+
+<!-- Copyright 2026 KeenTools LLC -->
 
 # KeenFace Studio
 

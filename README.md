@@ -90,3 +90,9 @@ For a GLB with ARKit blendshapes, request `blendshapes=arkit`. For scans, the AP
 | Studio MCP and API | GLB, OBJ ZIP and [MetaHuman ZIP](https://keenface.ai/solutions/metahumans) |
 | Studio in the browser | STL and PLY (geometry only) |
 | Studio with [Scan Reconstruction](https://keenface.ai/features#scan-reconstruction) | GLB and FBX scenes with matched cameras |
+
+## License
+
+Copyright 2026 KeenTools LLC. The text of this README and both skill packages are licensed under the [Apache License 2.0](LICENSE).
+
+All images and renders in `assets/` are excluded from the Apache License 2.0. All rights reserved.

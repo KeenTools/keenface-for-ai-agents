@@ -1,7 +1,10 @@
 ---
 name: keenface-api
 description: Write or debug scripts and app integrations that create 3D heads from photos, track jobs and download models through the KeenFace HTTP API v2.
+license: Apache-2.0
 ---
+
+<!-- Copyright 2026 KeenTools LLC -->
 
 # KeenFace API v2
 
