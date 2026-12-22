@@ -52,7 +52,7 @@ Use On for confirmed shoots unless asked otherwise. If asked for On with casual,
 
 Show only the selected views once in draft order using matching attachments, native search cards or user-visible inline previews. Keep the tool’s numbering and label missing previews in place. If none are visible, summarize the selection. Never substitute another photo, expose signed photo URLs, embed remote images in Markdown or ask users to trust remote hosts.
 
-Ask one question alongside the selection using the current `priceCredits` — “Build the head ({priceCredits} credits)?” **Wait for explicit approval of this exact draft.** After edits, expiry or price changes, restage missing or consumed photos as needed, requote and ask again with the updated selection even at the same price.
+For a preview quote ask "Build the head (1 free preview)?" For a paid quote ask "Build the head ({priceCredits} credits)?" Show the question with the selection. **Wait for explicit approval of this exact draft.** After edits, expiry or price changes, restage missing or consumed photos as needed, requote and ask again with the updated selection even at the same price.
 
 Skip unsolicited download checks. Omit settings, balances, receipts, restrictions and sales prompts from routine messages. Use `get_account` for account or price questions. `phoneVerificationRequired=false` means no check is needed. `null` means unknown. Only `phoneVerified=true` confirms verification.
 
@@ -78,15 +78,17 @@ Immediately call `wait_for_head` with `headId` as `head_id`. Stay in the active 
 
 **Failed.** Report the reason. Never retry automatically. If `canRestorePhotos`, offer free recovery first. On request, call `restore_failed_head_photos` once, reuse the new IDs in `restoredPhotos`, allow edits and quote separately.
 
-For a requested paid retry, check `retryable` and quote the current `headPriceCredits` from `get_account`. Get fresh explicit approval before calling `retry_failed_head`. Set `switch_to_reference_mode=true` only for an approved switch when `canRetryWithoutScan` allows it. Follow the returned head ID.
+For a requested retry, check `retryable` and `get_account`. Quote one free preview if available, otherwise `creationCostCredits` or legacy `headPriceCredits`. Get fresh explicit approval and pass the matching `expected_build_kind` to `retry_failed_head`. Set `switch_to_reference_mode=true` only for an approved switch when `canRetryWithoutScan` allows it. Follow the returned head ID.
 
 ## Requested exports
 
 Remember explicit requests and formats until delivered or cancelled. “For Blender” alone doesn’t count. Answer access questions using `downloadsUnlocked`, never the balance.
 
-If MCP authorization is missing or the browser is confirmed signed out, retain the head and defer the export. Recheck on sign-in return or the next user message. Suppress lock and purchase messages while signed out. Unknown browser state never blocks an authorized download.
+On readiness, fulfill a pending download first. Call `get_head_downloads(head_id, format)` even if the Studio browser is signed out. If MCP requires authorization, reconnect and resume the same request. Default to `glb`. Use `obj_zip` or `metahuman_zip` for archives. For older servers omit unsupported parameters and select the matching entry.
 
-For a requested export on a ready head, call `get_head_downloads` with `head_id`. Deliver only the requested private file link once. Refresh expired links without rebuilding. Explain a lock only after an authenticated `downloads_locked` response to that request.
+Return the requested private `directFiles` link or save it directly with an available file tool and verify the save. Never send credentials to the link, use Computer Use or click Studio buttons to obtain these files. Refresh expired links through MCP. On `downloads_locked`, explain the restriction and give the returned private Studio link. Never pay or publish on the user's behalf.
+
+For a requested 3D view or after a build, call `show_head` once if the client supports MCP Apps and the ready head reports `downloadsUnlocked=true`. Otherwise keep the front image and private Studio link. For embedding a downloaded file, use the keenface-viewer skill.
 
 | Goal | Export |
 | --- | --- |

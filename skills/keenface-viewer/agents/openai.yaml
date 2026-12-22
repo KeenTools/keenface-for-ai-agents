@@ -1,0 +1,3 @@
+interface:
+  display_name: "KeenFace Viewer"
+  short_description: "Preview and embed heads and other 3D models"

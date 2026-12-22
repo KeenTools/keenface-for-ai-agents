@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.glb binary
+*.png binary
+*.jpg binary
+# Self-contained builds contain multi-megabyte lines and embedded third-party shaders.
+demo/KeenFace-Match.html linguist-generated=true -diff
+demo/KeenFace-Viewer.html linguist-generated=true -diff

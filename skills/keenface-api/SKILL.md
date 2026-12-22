@@ -64,3 +64,5 @@ Call `GET /v2/heads/{id}/model` with the desired query. A `completed` head can s
 Read the JSON `event`. On `retry-after`, wait `data.time_sec` seconds and repeat the same GET. On HTTP 429, honor `Retry-After`. On `redirect`, start a GET of `data.url` within 20 seconds using a fresh client **without the API authorization header**. For an expired link, request the file again using the same head ID.
 
 Match the 51 ARKit targets by name in `mesh.extras.targetNames`. KeenFace omits `tongueOut`. Omit `blendshapes` for both ZIPs. If downloads are locked, GLB returns a preview without blendshapes and ZIP requests return `403 downloads_locked`. A credit purchase unlocks full downloads for existing heads. Retry the file request after unlocking.
+
+For embedding the downloaded model in a web app, use the keenface-viewer skill. Keep API credentials on the server.

@@ -85,9 +85,15 @@ Approve the quote to start the build. Your head is private by default, even when
 
 We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. Its full GLB includes [51 ARKit blendshapes](https://keenface.ai/features#arkit-blendshapes) and [4K PBR textures](https://keenface.ai/features#production-ready-texture). The MetaHuman ZIP contains an FBX template in [MetaHuman topology](https://keenface.ai/features#metahuman-topology).
 
+## KeenFace Viewer
+
+[Embed the viewer](viewer/README.md) | [JavaScript API](viewer/docs/api.md) | [Machine-readable API](viewer/docs/reference.json) | [Third-party notices](viewer/THIRD_PARTY_NOTICES)
+
+In a chat that supports MCP Apps, ask KeenFace to show an unlocked head in 3D. Locked previews stay in Studio with a front render in chat. Ask for a download to get a direct link for an authorized GLB, OBJ ZIP or MetaHuman ZIP.
+
 ## Optional skills
 
-Install either skill separately in your project with the [Skills CLI](https://skills.sh/docs/cli). Installing a skill doesn’t connect your app to KeenFace.
+Install any of the three skills separately in your project with the [Skills CLI](https://skills.sh/docs/cli). Installing a skill doesn’t connect your app to KeenFace.
 
 **[KeenFace Studio](skills/keenface-studio/SKILL.md)** helps your agent select photos, get a quote, follow the build and export a head through MCP.
 
@@ -107,6 +113,12 @@ For API scripts, [create an API key](https://keenface.ai/api-keys) and set `KEEN
 
 [Interactive docs](https://keenface.ai/docs) · [API reference](https://keenface.ai/docs/reference) · [OpenAPI schema](https://keenface.ai/docs/schema.yaml)
 
+**[KeenFace Viewer](skills/keenface-viewer/SKILL.md)** helps your agent embed a model, configure the inspector and integrate with an iframe or MCP Apps host.
+
+```sh
+npx skills add KeenTools/keenface-for-ai-agents --skill keenface-viewer
+```
+
 ## Export options
 
 | Available in | Formats |
@@ -119,6 +131,6 @@ Full Studio GLBs include 51 ARKit blendshapes. In API v2, add `blendshapes=arkit
 
 ## License
 
-Copyright 2026 KeenTools LLC. The text of this README and both skill packages are licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 KeenTools LLC. The text of this README and all three skill packages are licensed under the [Apache License 2.0](LICENSE).
 
 All images and renders in `assets/` are excluded from the Apache License 2.0. All rights reserved.

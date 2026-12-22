@@ -1,0 +1,17 @@
+{
+  "name": "keenface-viewer-local-mcp-example",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "@modelcontextprotocol/core": "2.5.0",
+    "@modelcontextprotocol/client": "2.5.0",
+    "zod": "4.6.7"
+  }
+}

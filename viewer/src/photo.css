@@ -1,0 +1,236 @@
+/*! SPDX-License-Identifier: Apache-2.0 */
+.kfv .kf-source {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  max-width: none;
+  max-height: none;
+}
+.kfv[data-match]:not([data-transition]) .kf-canvas, .kfv .kf-fade > .kf-snapshot {
+  mask: linear-gradient(black,black) no-repeat 0 0 / var(--kf-wipe,50%) 100%;
+}
+.kfv .kf-fade, .kfv .kf-snapshot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.kfv .kf-fade {
+  overflow: hidden;
+  background: var(--kf-backdrop, var(--kf-background, #212121));
+}
+/* Crossfade two premultiplied endpoints inside the isolated viewer. Moving
+   the host background into both keeps even translucent margins identical. */
+@supports (mix-blend-mode: plus-lighter) {
+  .kfv[data-transition] { background: none; }
+  .kfv[data-transition] .kf-canvas {
+    background: var(--kf-backdrop, var(--kf-background, #212121));
+    opacity: calc(1 - var(--kf-presence, 0));
+  }
+  .kfv .kf-fade { mix-blend-mode: plus-lighter; }
+}
+.kfv .kf-wipe {
+  position: absolute;
+  height: 100%;
+  width: max(50px,calc(var(--unit) * 1.2));
+  top: 0;
+  left: var(--kf-wipe,50%);
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  color: #a2caf0;
+  opacity: .9;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.kfv .kf-wipe, .kfv .kf-wipe:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+.kfv .kf-wipe i {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  width: max(2px,calc(var(--unit) * .05));
+  height: 100%;
+  background: currentColor;
+  box-shadow: 0 0 2px #1837544d;
+}
+.kfv .kf-wipe::before, .kfv .kf-wipe::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--wing));
+  border-block: var(--wing) solid transparent;
+  filter: drop-shadow(0 0 1px #203b5555);
+}
+.kfv .kf-wipe { --wing: max(7px,calc(var(--unit) * .175)); }
+.kfv .kf-wipe::before { right: calc(50% + var(--wing) * .36); border-right: var(--wing) solid; }
+.kfv .kf-wipe::after { left: calc(50% + var(--wing) * .36); border-left: var(--wing) solid; }
+.kfv .kf-wipe:focus[data-keyboard] { color: white; }
+.kfv .kf-wipe:focus[data-keyboard] i { box-shadow: 0 0 0 1px #164c80, 0 0 5px #164c80; }
+.kfv .kf-dim, .kfv .kf-photos, .kfv .kf-photo-message {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--pill);
+  padding: var(--pad);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #d8d8d8;
+  gap: 2px;
+}
+.kfv .kf-dim {
+  top: max(var(--edge), env(safe-area-inset-top, 0px));
+  background: rgb(25 25 25 / 72%);
+  color: var(--muted);
+}
+.kfv .kf-dim button { padding: 0 calc(var(--unit) / 2); font-size: 1.05em; }
+.kfv[data-scale=compact] .kf-dim button { padding-inline: calc(var(--unit) * .31); }
+@container viewer (max-width: 290px) {
+  .kfv .kf-dim button { padding-inline: 8px; }
+}
+.kfv .kf-dim button[aria-checked=true] { background: #ffffff1a; color: var(--ink); }
+.kfv:has(.kf-tools > [data-action=inspect]:not([hidden])) .kf-strip {
+  --inspect-space: calc(var(--unit) + var(--pad));
+}
+.kfv .kf-strip {
+  --tools: calc(3 * var(--unit) + var(--rim) + 2 * var(--pad) + 8px + var(--extra-tool, 0px) + var(--inspect-space, 0px));
+  --room: calc(100cqw - 2 * var(--edge) - var(--tools));
+  /* Fit up to six photos where possible. Longer rows remain scrollable. */
+  --photo-width: min(var(--still), max(30px, (var(--room) + var(--gap)) / min(6, var(--photo-count, 1)) - var(--gap)));
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom, 0px));
+  /* Stay centered while the strip fits. Use the spare space on the left
+     before scrolling, keeping the reset button accessible on the right. */
+  transform: translateX(min(-50%, 50cqw - var(--edge) - var(--tools) - 100%));
+  width: max-content;
+  max-width: var(--room);
+  z-index: 1;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  padding-block: 6px;
+  margin-block: -6px;
+}
+.kfv .kf-strip::-webkit-scrollbar { display: none; }
+.kfv .kf-strip > div {
+  position: relative;
+  height: calc(var(--photo-width) * 1.2);
+  min-width: var(--photo-width);
+  width: calc(var(--photo-count, 1) * (var(--photo-width) + var(--gap)) - var(--gap));
+}
+.kfv .kf-strip button {
+  position: absolute;
+  width: var(--photo-width);
+  min-width: 0;
+  height: 100%;
+  border-radius: calc(var(--photo-width) / 4);
+  corner-shape: squircle;
+  background: var(--pill);
+  overflow: hidden;
+}
+.kfv .kf-strip canvas { width: 100%; height: 100%; object-fit: cover; filter: brightness(.75); }
+.kfv .kf-strip button:is([aria-pressed=true],:hover,:focus-visible) canvas { filter: none; }
+.kfv .kf-strip button[aria-pressed=true] { box-shadow: 0 1px 6px #0005; }
+.kfv .kf-strip button[aria-pressed=true]::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.kfv .kf-strip button:focus-visible { outline-offset: -3px; }
+@container viewer (max-width:401px) {
+  .kfv .kf-strip { --edge: 8px; --gap: 4px; }
+}
+.kfv[data-match]:where([data-limited]) .kf-tools :is([data-action=help],[data-action=fullscreen]) { display: none; }
+.kfv[data-limited] .kf-strip {
+  --tools: calc(var(--unit) + var(--rim) + 7px + var(--extra-tool, 0px) + var(--inspect-space, 0px));
+}
+.kfv .kf-match button:hover { background: #ffffff18; color: white; }
+.kfv .kf-photos { bottom: var(--edge); }
+.kfv .kf-photos label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  min-width: 60px;
+  min-height: var(--unit);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kfv .kf-photos input {
+  appearance: textfield;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  margin-left: 4px;
+  border: none;
+  background: none;
+  text-align: center;
+  outline: none;
+}
+.kfv .kf-photos input::-webkit-inner-spin-button { appearance: none; }
+.kfv .kf-photos label:has(:focus-visible) { outline: 2px solid #70acff; }
+.kfv [data-move]::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.kfv [data-move="-1"]::after { transform: rotate(-135deg); }
+.kfv .kf-photo-message {
+  top: calc(var(--edge) + var(--unit) + 16px);
+  width: max-content;
+  max-width: 65%;
+  padding: 7px 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.kfv[data-match] :is(.kf-rail,.kf-tools,[data-action=open]) { z-index: 1; }
+.kfv[data-match] .kf-caption { display: none; }
+@container viewer (max-width: 470px) {
+  .kfv .kf-photos { left: var(--edge); transform: none; }
+}
+@container viewer (max-width: 320px) {
+  .kfv .kf-photos { bottom: calc(var(--edge) + var(--unit) + 14px); }
+}
+@container viewer (max-width: 348px) {
+  .kfv .kf-photos label span { display: none; }
+  .kfv .kf-photos label { padding: 0; min-width: 24px; }
+  .kfv .kf-photos input { margin-left: 0; max-width: 4ch; }
+  .kfv .kf-photos button { min-width: min(30px, var(--unit)); }
+}
+/* In a low stage, put the tools opposite the shading rail. This keeps both
+   ends of the strip clear when opening a bottom dock on a phone. */
+.kfv[data-match][data-low]:not([data-positioned]) .kf-tools {
+  flex-direction: column;
+  gap: 0;
+}
+.kfv[data-match][data-low]:not([data-positioned]) .kf-tools > button {
+  height: min(var(--unit), max(28px, (100cqh - 2 * var(--edge) - 2 * var(--rim) - var(--unit) - 4px) / 3));
+}
+.kfv:where([data-low]) .kf-strip {
+  --clearance: calc(var(--edge) + var(--unit) + var(--rim) + 8px);
+  --room: calc(100cqw - 2 * var(--clearance));
+  left: var(--clearance);
+  right: var(--clearance);
+  margin-inline: auto;
+  transform: none;
+}
+.kfv:where([data-low]) .kf-photos { left: 50%; bottom: var(--edge); transform: translateX(-50%); }
