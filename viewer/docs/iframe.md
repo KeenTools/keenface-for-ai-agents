@@ -20,7 +20,7 @@ import { connectFrame } from './parent.js'
 
 const element = document.querySelector('#preview')
 const picker = document.querySelector('#model')
-const preview = connectFrame(element, new URL('./frame.html', import.meta.url))
+const preview = connectFrame(element, new URL('./frame.html', import.meta.url), 60_000)
 picker.disabled = true
 await preview.ready
 picker.disabled = false
@@ -39,7 +39,9 @@ window.addEventListener('pagehide', event => {
 
 The call transfers ownership of the exact ArrayBuffer. Use `bytes.slice(0)` if the parent still needs its own copy. For a typed array, pass `view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength)`. The frame accepts nonempty buffers up to 192 MiB. Other viewer limits still apply.
 
-Await each command before sending another. The helper rejects concurrent requests, validates replies and times out after 15 seconds per operation. Pass a third argument to `connectFrame` to change the timeout in milliseconds. A timeout disconnects the helper. Remove or navigate the old frame before starting a new session. An explicit `kf:error` rejects only that request. When unmounting the preview, call `preview.destroy()` and remove the iframe to release its browsing context.
+Await each command before sending another. The helper rejects concurrent requests and validates replies. Each operation has a 15-second timeout by default. The example passes 60,000 milliseconds as the third argument to allow for large files and shader compilation on software renderers.
+
+A timeout disconnects the helper. Remove or navigate the old frame before starting a new session. An explicit `kf:error` rejects only that request. When unmounting the preview, call `preview.destroy()` and remove the iframe to release its browsing context.
 
 ## Enable optional capabilities in the child
 

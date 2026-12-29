@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { clips } from './multi-clip-fixture.mjs'
+import { interactionTimeout } from './timing.mjs'
 
 // Exercise the distributable frame on two distinct origins without a network
 // service. Only the deployed child can opt in to commands and fullscreen.
@@ -37,11 +38,13 @@ async function connect(page,fullscreen=false) {
       "img-src data: blob:; connect-src 'none'; frame-ancestors "+host}})
   })
   await page.goto(host)
-  await page.evaluate(async src=>{
+  // The child may compile the portrait shaders on a software renderer.
+  // Use the host's configurable timeout for that work, as in the embed guide.
+  await page.evaluate(async ({src,timeout})=>{
     const {connectFrame}=await import('./parent.js')
-    window.client=connectFrame(document.querySelector('iframe'),src)
+    window.client=connectFrame(document.querySelector('iframe'),src,timeout)
     await client.ready
-  },child+'/frame.html')
+  },{src:child+'/frame.html',timeout:Math.max(15_000,interactionTimeout)})
   return errors
 }
 

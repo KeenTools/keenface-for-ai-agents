@@ -125,6 +125,9 @@ function grid(n,{bowed=false,masked=false}={}) {
 }
 
 test('distant quads and repeated triangle sides stay visible without saturating the frame',async ({page})=>{
+  // Software WebGL rasterizes the dense grid 18 times with a synchronous
+  // pixel read after each draw. Keep the grid density and every comparison.
+  if (process.platform==='linux') test.setTimeout(240_000)
   await page.setViewportSize({width:320,height:320})
   await sandbox(page,{controls:false})
   for (const [wireframe,masked] of [['auto',false],['triangles',false],['triangles',true]]) {
