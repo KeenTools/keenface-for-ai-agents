@@ -1,0 +1,36 @@
+{
+  "name": "keenface-viewer",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "An embeddable Three.js model viewer with on-demand rendering and optional format loaders.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "offline": "node scripts/build.mjs --offline",
+    "pack:embed": "npm run build && npm pack ./dist --ignore-scripts --offline",
+    "start": "npm run build && node scripts/serve.mjs",
+    "licenses": "node scripts/licenses.mjs && node scripts/provenance.mjs",
+    "verify:dist": "node scripts/provenance.mjs --dist",
+    "check": "npm run licenses && tsc --noEmit",
+    "test": "npm run check && npm run build && node --test tests/*.test.mjs && playwright test",
+    "measure": "node scripts/measure.mjs",
+    "stress": "node scripts/measure.mjs --stress",
+    "samples": "node scripts/samples.mjs",
+    "english": "node scripts/english.mjs . ../skills/keenface-viewer"
+  },
+  "dependencies": {
+    "gl-matrix": "3.4.4",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "typescript": "5.9.3"
+  }
+}

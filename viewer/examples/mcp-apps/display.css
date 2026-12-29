@@ -1,0 +1,36 @@
+/*! SPDX-License-Identifier: Apache-2.0 */
+main { box-sizing: border-box; }
+.kfv:has(.kf-gesture:not([hidden])) .kf-tools { display: none; }
+.kfv .kf-gesture {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom,0px));
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  width: min(7 * var(--unit) + var(--rim),100% - 2 * var(--edge) - var(--unit) - var(--rim) - 6px);
+  background: var(--pill);
+  border: 1px solid var(--line);
+  padding: var(--pad);
+  border-radius: 999px;
+  touch-action: pan-y;
+}
+.kfv .kf-gesture button { min-width: 0; }
+.kfv .kf-gesture button:is(:hover,:focus-visible) { background: var(--line); }
+@container viewer (max-width: 319px) {
+  .kfv .kf-gesture {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    border-radius: calc(var(--unit) / 2);
+  }
+  .kfv .kf-gesture button:last-child { grid-column: 4; }
+}
+/* Keep a continuous scroll target beside the orbit surface in a chat.
+   It sits below the buttons, including the gaps along the shading rail. */
+@media (pointer: coarse) {
+  main:not([data-full]) .kf-scroll {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: calc(var(--edge) + var(--unit) + var(--rim) + 4px);
+    touch-action: pan-y;
+  }
+  main:not([data-full]) :is(.kf-rail, .kf-tools) { touch-action: pan-y; }
+}

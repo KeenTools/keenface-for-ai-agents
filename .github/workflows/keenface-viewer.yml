@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Check viewer
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  viewer:
+    defaults:
+      run:
+        working-directory: viewer
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.1
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm --prefix examples/mcp-apps ci --ignore-scripts
+      - run: npm run check
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm test
+      - run: node scripts/reference.mjs --check
+      - run: npm run verify:dist
+      - run: npm --prefix examples/mcp-apps test
+      - run: npm run measure -- --sizes
+      - run: node examples/mcp-apps/stream-test.mjs
+      - run: node scripts/english.mjs ..

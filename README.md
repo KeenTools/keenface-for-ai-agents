@@ -5,6 +5,7 @@
   <a href="https://keenface.ai/docs/mcp">Connect guide</a> ·
   <a href="https://keenface.ai/studio">KeenFace Studio</a> ·
   <a href="https://keenface.ai/features">Features</a> ·
+  <a href="#keenface-viewer">Viewer</a> ·
   <a href="#optional-skills">Optional skills</a> ·
   <a href="https://keenface.ai/docs">API docs</a>
 </p>
@@ -76,7 +77,11 @@ Attach a portrait in chat or ask for a private upload link.
 
 > Build a 3D head for Blender from this portrait. Show me the selected photos and price before you start.
 
-Approve the quote to start the build. Your head is private by default, even when you open the Studio link. To download a file, ask for the [format](#export-options) you want.
+Review the selected photos, settings and cost. Once you approve, KeenFace starts the build and reserves one free preview or the quoted credits. Opening the Studio link keeps your head private.
+
+In chats with [MCP Apps](https://keenface.ai/docs/mcp#recovery), the build card updates in place. It opens a 3D view if you can download that head. For a locked preview, it shows a front image when available. You can also ask for a still image or reopen an existing head.
+
+To download a file, ask for the [format](#export-options) you want. To [unlock a free preview](https://keenface.ai/docs/mcp#downloads), choose **Download** in Studio and purchase that head. Adding credits alone leaves the preview locked.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/keenface-still.webp">
@@ -85,9 +90,17 @@ Approve the quote to start the build. Your head is private by default, even when
 
 We built [this head in Studio](https://keenface.ai/session/7458695f-bcc0-44e5-8609-a5150eeddf72) from one photo. Its full GLB includes [51 ARKit blendshapes](https://keenface.ai/features#arkit-blendshapes) and [4K PBR textures](https://keenface.ai/features#production-ready-texture). The MetaHuman ZIP contains an FBX template in [MetaHuman topology](https://keenface.ai/features#metahuman-topology).
 
+## KeenFace Viewer
+
+Open a local model in the [offline viewer](viewer/demo/KeenFace-Viewer.html) or compare a scan with its calibrated photos in [Match](viewer/demo/KeenFace-Match.html). Download the HTML file and open it in a WebGL 2 browser. Both demos run locally without an account.
+
+The [viewer package](viewer/README.md) also includes a JavaScript library and examples for [iframes](viewer/docs/iframe.md) and [MCP Apps](viewer/examples/mcp-apps/README.md). Your host supplies the model and controls access. Use the KeenFace connection above for Studio builds and downloads.
+
+[JavaScript API](viewer/docs/api.md) · [Machine-readable reference](viewer/docs/reference.json) · [Third-party notices](viewer/THIRD_PARTY_NOTICES)
+
 ## Optional skills
 
-Install either skill separately in your project with the [Skills CLI](https://skills.sh/docs/cli). Installing a skill doesn’t connect your app to KeenFace.
+Install any of the three skills separately in your project with the [Skills CLI](https://skills.sh/docs/cli). Installing a skill doesn’t connect your app to KeenFace.
 
 **[KeenFace Studio](skills/keenface-studio/SKILL.md)** helps your agent select photos, get a quote, follow the build and export a head through MCP.
 
@@ -101,11 +114,17 @@ npx skills add KeenTools/keenface-for-ai-agents --skill keenface-studio
 npx skills add KeenTools/keenface-for-ai-agents --skill keenface-api
 ```
 
-For API scripts, [create an API key](https://keenface.ai/api-keys) and set `KEENFACE_API_KEY` in your environment. Keep the key out of chat and source control. Studio and the API share credits but keep heads separate.
+For API scripts, [create an API key](https://keenface.ai/api-keys) and set `KEENFACE_API_KEY` in your server environment. Keep the key out of chat and source control. Studio and API v2 share a credit balance. Each has its own heads and download rules. Free Studio previews apply only to Studio and MCP.
 
 > Write a Python script that turns a photo into a MetaHuman ZIP after I approve the cost.
 
 [Interactive docs](https://keenface.ai/docs) · [API reference](https://keenface.ai/docs/reference) · [OpenAPI schema](https://keenface.ai/docs/schema.yaml)
+
+**[KeenFace Viewer](skills/keenface-viewer/SKILL.md)** helps your agent embed a model, configure the inspector and integrate with an iframe or MCP Apps host.
+
+```sh
+npx skills add KeenTools/keenface-for-ai-agents --skill keenface-viewer
+```
 
 ## Export options
 
@@ -119,6 +138,8 @@ Full Studio GLBs include 51 ARKit blendshapes. In API v2, add `blendshapes=arkit
 
 ## License
 
-Copyright 2026 KeenTools LLC. The text of this README and both skill packages are licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 KeenTools LLC. The text of this README and all three skill packages are licensed under the [Apache License 2.0](LICENSE).
+
+The [viewer](viewer/LICENSE) includes Apache-2.0 code and generated samples. Its [third-party components](viewer/docs/licenses.md) retain their own licenses.
 
 All images and renders in `assets/` are excluded from the Apache License 2.0. All rights reserved.

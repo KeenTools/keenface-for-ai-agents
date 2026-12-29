@@ -1,0 +1,2068 @@
+{
+  "license": "Apache-2.0",
+  "package": "keenface-viewer",
+  "exports": {
+    ".": {
+      "types": "./viewer.d.ts",
+      "import": "./viewer.js"
+    },
+    "./core": {
+      "types": "./core.d.ts",
+      "import": "./core.js"
+    },
+    "./viewer": {
+      "types": "./viewer.d.ts",
+      "import": "./viewer.js"
+    },
+    "./photo": {
+      "types": "./photo.d.ts",
+      "import": "./photo.js"
+    },
+    "./settings": {
+      "types": "./settings.d.ts",
+      "import": "./settings.js"
+    },
+    "./formats": {
+      "types": "./formats.d.ts",
+      "import": "./formats.js"
+    },
+    "./inspector": {
+      "types": "./inspector.d.ts",
+      "import": "./inspector.js"
+    },
+    "./media": {
+      "types": "./media.d.ts",
+      "import": "./media.js"
+    },
+    "./viewer.css": {
+      "types": "./styles.d.ts",
+      "default": "./viewer.css"
+    },
+    "./photo.css": {
+      "types": "./styles.d.ts",
+      "default": "./photo.css"
+    },
+    "./settings.css": {
+      "types": "./styles.d.ts",
+      "default": "./settings.css"
+    },
+    "./inspector.css": {
+      "types": "./styles.d.ts",
+      "default": "./inspector.css"
+    }
+  },
+  "declarations": {
+    "api.d.ts": [
+      {
+        "kind": "FirstStatement",
+        "signature": "export declare const limits: Readonly<{\n    file: number;\n    json: number;\n    nodes: 8192;\n    depth: 96;\n    draws: 4096;\n    vertices: 4000000;\n    indices: 12000000;\n    decodedBytes: number;\n    wireBytes: number;\n    images: 128;\n    pixels: number;\n    dimension: 8192;\n}>;"
+      },
+      {
+        "kind": "FirstStatement",
+        "signature": "declare const reasons: {\n    format: string;\n    damaged: string;\n    external: string;\n    limit: string;\n    extension: string;\n    codec: string;\n    image: string;\n    avif: string;\n    empty: string;\n    uv: string;\n    gpu: string;\n    shader: string;\n    memory: string;\n    lost: string;\n    disposed: string;\n    lighting: string;\n    settings: string;\n    positions: string;\n    preset: string;\n    cube: string;\n    table: string;\n    background: string;\n    references: string;\n    mode: string;\n    center: string;\n    input: string;\n    animation: string;\n    inspection: string;\n};"
+      },
+      {
+        "kind": "ClassDeclaration",
+        "name": "ViewerError",
+        "signature": "export declare class ViewerError extends Error {\n    readonly code: keyof typeof reasons;\n    constructor(code: keyof typeof reasons);\n}",
+        "members": [
+          {
+            "name": "code",
+            "signature": "readonly code: keyof typeof reasons;"
+          },
+          {
+            "signature": "constructor(code: keyof typeof reasons);"
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "modelError",
+        "signature": "export declare function modelError(e: unknown): ViewerError;"
+      },
+      {
+        "kind": "FirstStatement",
+        "signature": "export declare const channels: readonly [readonly [\"baseColor\", \"Base color\", 0, \"RGB\"], readonly [\"normal\", \"Normal\", 1, \"XYZ\"], readonly [\"roughness\", \"Roughness\", 2, \"G\"], readonly [\"specular\", \"Specular\", 3, \"A\"], readonly [\"specularColor\", \"Specular color\", 4, \"RGB\"], readonly [\"metallic\", \"Metallic\", 2, \"B\"], readonly [\"occlusion\", \"Occlusion\", 5, \"R\"], readonly [\"emissive\", \"Emissive\", 6, \"RGB\"], readonly [\"normalRGB\", \"Normal RGB\", 1, \"RGB\"], readonly [\"clearcoat\", \"Clearcoat\", 7, \"R\"], readonly [\"clearcoatRoughness\", \"Clearcoat roughness\", 8, \"G\"], readonly [\"clearcoatNormal\", \"Clearcoat normal\", 9, \"RGB\"]];"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Channel",
+        "signature": "export type Channel = typeof channels[number][0];"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MapSources",
+        "signature": "export type MapSources = ReadonlyMap<Channel, {\n    readonly count: number;\n    /** Zero-based. Fresh canvas from an existing mip (default 96 px, capped at 1024).\n     * Invalid arguments and expired or unavailable previews return undefined. */\n    readonly at: (index: number, maxEdge?: number) => HTMLCanvasElement | undefined;\n}>;"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Mode",
+        "signature": "export type Mode = 'textured' | 'solid' | 'wireframe' | 'unlit' | 'normals' | Channel;"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Orbit",
+        "signature": "export type Orbit = {\n    yaw: number;\n    pitch: number;\n    zoom: number;\n    panX: number;\n    panY: number;\n};"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Center",
+        "signature": "export type Center = 'auto' | 'origin' | readonly [number, number, number];"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Direction",
+        "signature": "export type Direction = 'front' | 'back' | 'top' | 'bottom' | 'left' | 'right';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "FieldOfView",
+        "signature": "export type FieldOfView = number | 'auto';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "View",
+        "signature": "export type View = Partial<Pick<Orbit, 'yaw' | 'pitch' | 'zoom'>> & {\n    fov?: FieldOfView;\n};"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Padding",
+        "signature": "export type Padding = {\n    top: number;\n    right: number;\n    bottom: number;\n    left: number;\n};"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Navigation",
+        "signature": "export interface Navigation {\n    rotate(yaw: number, pitch: number): void;\n    zoom(ratio: number, x?: number, y?: number): void;\n    pan(x: number, y: number): void;\n    reset(): void;\n    readonly camera: Orbit | null;\n}",
+        "members": [
+          {
+            "name": "rotate",
+            "signature": "rotate(yaw: number, pitch: number): void;"
+          },
+          {
+            "name": "zoom",
+            "signature": "zoom(ratio: number, x?: number, y?: number): void;"
+          },
+          {
+            "name": "pan",
+            "signature": "pan(x: number, y: number): void;"
+          },
+          {
+            "name": "reset",
+            "signature": "reset(): void;"
+          },
+          {
+            "name": "camera",
+            "signature": "readonly camera: Orbit | null;"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "ModelInput",
+        "signature": "export type ModelInput = ArrayBuffer | Blob;"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "ModelImporter",
+        "signature": "export interface ModelImporter {\n    readonly extensions: readonly string[];\n    load(input: ModelInput, options: {\n        name: string;\n        format: string;\n        files: readonly File[];\n        signal: AbortSignal;\n    }): Promise<ArrayBuffer>;\n}",
+        "members": [
+          {
+            "name": "extensions",
+            "signature": "readonly extensions: readonly string[];"
+          },
+          {
+            "name": "load",
+            "signature": "load(input: ModelInput, options: {\n        name: string;\n        format: string;\n        files: readonly File[];\n        signal: AbortSignal;\n    }): Promise<ArrayBuffer>;"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Profile",
+        "signature": "export type Profile = 'object' | 'portrait';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "RenderQuality",
+        "signature": "export type RenderQuality = 'auto' | 'full' | 'compatibility';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Surface",
+        "signature": "export type Surface = 'surface' | 'skin' | 'eye' | 'mouth' | 'cornea';"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "PrimitiveHint",
+        "signature": "export interface PrimitiveHint {\n    mesh: number;\n    primitive: number;\n    surface?: Surface;\n    /** Adjacent triangle IDs, two per original quad. Empty keeps every edge. */\n    quadPairs?: Uint32Array;\n}",
+        "members": [
+          {
+            "name": "mesh",
+            "signature": "mesh: number;"
+          },
+          {
+            "name": "primitive",
+            "signature": "primitive: number;"
+          },
+          {
+            "name": "surface",
+            "signature": "surface?: Surface;"
+          },
+          {
+            "name": "quadPairs",
+            "signature": "quadPairs?: Uint32Array;",
+            "description": "Adjacent triangle IDs, two per original quad. Empty keeps every edge."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "WireReport",
+        "signature": "export interface WireReport {\n    readonly inferred: number;\n    readonly provided: number;\n    readonly fallback: boolean;\n}",
+        "members": [
+          {
+            "name": "inferred",
+            "signature": "readonly inferred: number;"
+          },
+          {
+            "name": "provided",
+            "signature": "readonly provided: number;"
+          },
+          {
+            "name": "fallback",
+            "signature": "readonly fallback: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "LoadOptions",
+        "signature": "export interface LoadOptions {\n    name?: string;\n    /** Local companion files, for example buffers, material libraries and maps. */\n    files?: readonly File[];\n    /** Extension without the leading period. Defaults to the file name. */\n    format?: string;\n    /** Read the red channel for legacy portrait maps. Ordinary glTF uses alpha. */\n    specularChannel?: 'auto' | 'alpha' | 'red';\n    /** Omit auxiliary lines in portraits with a surface mesh. */\n    auxiliaryLines?: 'auto' | 'show' | 'hide';\n    view?: View;\n    /** Orbit around the automatic pivot (default), world zero or an explicit world point. */\n    center?: Center;\n    /** Tangent-space normal convention. Up follows glTF. */\n    normalY?: 'auto' | 'up' | 'down';\n    /** In auto mode a compact, symmetric pair of eyes identifies a portrait. */\n    profile?: Profile | 'auto';\n    /** Show every triangle, even on paired meshes. */\n    wireframe?: 'auto' | 'triangles';\n    primitives?: readonly PrimitiveHint[];\n}",
+        "members": [
+          {
+            "name": "name",
+            "signature": "name?: string;"
+          },
+          {
+            "name": "files",
+            "signature": "files?: readonly File[];",
+            "description": "Local companion files, for example buffers, material libraries and maps."
+          },
+          {
+            "name": "format",
+            "signature": "format?: string;",
+            "description": "Extension without the leading period. Defaults to the file name."
+          },
+          {
+            "name": "specularChannel",
+            "signature": "specularChannel?: 'auto' | 'alpha' | 'red';",
+            "description": "Read the red channel for legacy portrait maps. Ordinary glTF uses alpha."
+          },
+          {
+            "name": "auxiliaryLines",
+            "signature": "auxiliaryLines?: 'auto' | 'show' | 'hide';",
+            "description": "Omit auxiliary lines in portraits with a surface mesh."
+          },
+          {
+            "name": "view",
+            "signature": "view?: View;"
+          },
+          {
+            "name": "center",
+            "signature": "center?: Center;",
+            "description": "Orbit around the automatic pivot (default), world zero or an explicit world point."
+          },
+          {
+            "name": "normalY",
+            "signature": "normalY?: 'auto' | 'up' | 'down';",
+            "description": "Tangent-space normal convention. Up follows glTF."
+          },
+          {
+            "name": "profile",
+            "signature": "profile?: Profile | 'auto';",
+            "description": "In auto mode a compact, symmetric pair of eyes identifies a portrait."
+          },
+          {
+            "name": "wireframe",
+            "signature": "wireframe?: 'auto' | 'triangles';",
+            "description": "Show every triangle, even on paired meshes."
+          },
+          {
+            "name": "primitives",
+            "signature": "primitives?: readonly PrimitiveHint[];"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "SourceTopology",
+        "signature": "export interface SourceTopology {\n    readonly triangles: number;\n    readonly quads: number;\n    readonly ngons: number;\n}",
+        "members": [
+          {
+            "name": "triangles",
+            "signature": "readonly triangles: number;"
+          },
+          {
+            "name": "quads",
+            "signature": "readonly quads: number;"
+          },
+          {
+            "name": "ngons",
+            "signature": "readonly ngons: number;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "ModelInfo",
+        "signature": "export interface ModelInfo {\n    /** Face records in the source file, before conversion and triangulation. */\n    readonly sourceTopology?: SourceTopology;\n    readonly profile: Profile;\n    readonly quality: Exclude<RenderQuality, 'auto'>;\n    readonly specularChannel: 'red' | 'alpha' | 'mixed';\n    readonly name: string;\n    readonly bytes: number;\n    readonly vertices: number;\n    readonly triangles: number;\n    readonly textures: number;\n    readonly pixels: number;\n    readonly uploadedPixels: number;\n    readonly uploadedTextures: number;\n    /** Retained model texture storage including mipmaps, excluding driver alignment. */\n    readonly textureBytes: number;\n    readonly modes: readonly Mode[];\n    readonly partial: readonly Channel[];\n    readonly warnings: readonly string[];\n    readonly format: string;\n}",
+        "members": [
+          {
+            "name": "sourceTopology",
+            "signature": "readonly sourceTopology?: SourceTopology;",
+            "description": "Face records in the source file, before conversion and triangulation."
+          },
+          {
+            "name": "profile",
+            "signature": "readonly profile: Profile;"
+          },
+          {
+            "name": "quality",
+            "signature": "readonly quality: Exclude<RenderQuality, 'auto'>;"
+          },
+          {
+            "name": "specularChannel",
+            "signature": "readonly specularChannel: 'red' | 'alpha' | 'mixed';"
+          },
+          {
+            "name": "name",
+            "signature": "readonly name: string;"
+          },
+          {
+            "name": "bytes",
+            "signature": "readonly bytes: number;"
+          },
+          {
+            "name": "vertices",
+            "signature": "readonly vertices: number;"
+          },
+          {
+            "name": "triangles",
+            "signature": "readonly triangles: number;"
+          },
+          {
+            "name": "textures",
+            "signature": "readonly textures: number;"
+          },
+          {
+            "name": "pixels",
+            "signature": "readonly pixels: number;"
+          },
+          {
+            "name": "uploadedPixels",
+            "signature": "readonly uploadedPixels: number;"
+          },
+          {
+            "name": "uploadedTextures",
+            "signature": "readonly uploadedTextures: number;"
+          },
+          {
+            "name": "textureBytes",
+            "signature": "readonly textureBytes: number;",
+            "description": "Retained model texture storage including mipmaps, excluding driver alignment."
+          },
+          {
+            "name": "modes",
+            "signature": "readonly modes: readonly Mode[];"
+          },
+          {
+            "name": "partial",
+            "signature": "readonly partial: readonly Channel[];"
+          },
+          {
+            "name": "warnings",
+            "signature": "readonly warnings: readonly string[];"
+          },
+          {
+            "name": "format",
+            "signature": "readonly format: string;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Inspection",
+        "signature": "export interface Inspection {\n    readonly explode: number;\n    readonly turntable: number;\n    readonly skeleton: boolean;\n    readonly weights: boolean;\n    readonly checker: boolean;\n    readonly wireOverlay: boolean;\n    readonly hasSkeleton: boolean;\n    readonly hasWeights: boolean;\n}",
+        "members": [
+          {
+            "name": "explode",
+            "signature": "readonly explode: number;"
+          },
+          {
+            "name": "turntable",
+            "signature": "readonly turntable: number;"
+          },
+          {
+            "name": "skeleton",
+            "signature": "readonly skeleton: boolean;"
+          },
+          {
+            "name": "weights",
+            "signature": "readonly weights: boolean;"
+          },
+          {
+            "name": "checker",
+            "signature": "readonly checker: boolean;"
+          },
+          {
+            "name": "wireOverlay",
+            "signature": "readonly wireOverlay: boolean;"
+          },
+          {
+            "name": "hasSkeleton",
+            "signature": "readonly hasSkeleton: boolean;"
+          },
+          {
+            "name": "hasWeights",
+            "signature": "readonly hasWeights: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "InspectionPatch",
+        "signature": "export type InspectionPatch = Partial<Omit<Inspection, 'hasSkeleton' | 'hasWeights'>>;"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Playback",
+        "signature": "export interface Playback {\n    readonly clip: number;\n    /** File indices when several independent clips share the timeline. */\n    readonly activeClips?: readonly number[];\n    readonly time: number;\n    readonly playing: boolean;\n    readonly speed: number;\n    readonly loop: boolean;\n}",
+        "members": [
+          {
+            "name": "clip",
+            "signature": "readonly clip: number;"
+          },
+          {
+            "name": "activeClips",
+            "signature": "readonly activeClips?: readonly number[];",
+            "description": "File indices when several independent clips share the timeline."
+          },
+          {
+            "name": "time",
+            "signature": "readonly time: number;"
+          },
+          {
+            "name": "playing",
+            "signature": "readonly playing: boolean;"
+          },
+          {
+            "name": "speed",
+            "signature": "readonly speed: number;"
+          },
+          {
+            "name": "loop",
+            "signature": "readonly loop: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Clip",
+        "signature": "export interface Clip {\n    readonly name: string;\n    readonly duration: number;\n}",
+        "members": [
+          {
+            "name": "name",
+            "signature": "readonly name: string;"
+          },
+          {
+            "name": "duration",
+            "signature": "readonly duration: number;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Morph",
+        "signature": "export interface Morph {\n    readonly initial?: number;\n    readonly name: string;\n    readonly value: number;\n    readonly group?: string;\n}",
+        "members": [
+          {
+            "name": "initial",
+            "signature": "readonly initial?: number;"
+          },
+          {
+            "name": "name",
+            "signature": "readonly name: string;"
+          },
+          {
+            "name": "value",
+            "signature": "readonly value: number;"
+          },
+          {
+            "name": "group",
+            "signature": "readonly group?: string;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Part",
+        "signature": "export interface Part {\n    readonly name: string;\n    readonly visible: boolean;\n    readonly vertices: number;\n    readonly triangles: number;\n    readonly material?: string;\n    readonly uvSets: readonly number[];\n}",
+        "members": [
+          {
+            "name": "name",
+            "signature": "readonly name: string;"
+          },
+          {
+            "name": "visible",
+            "signature": "readonly visible: boolean;"
+          },
+          {
+            "name": "vertices",
+            "signature": "readonly vertices: number;"
+          },
+          {
+            "name": "triangles",
+            "signature": "readonly triangles: number;"
+          },
+          {
+            "name": "material",
+            "signature": "readonly material?: string;"
+          },
+          {
+            "name": "uvSets",
+            "signature": "readonly uvSets: readonly number[];"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "UVLayout",
+        "signature": "export interface UVLayout {\n    readonly channels?: readonly Channel[];\n    /** Opaque ID for a source image and affine placement in this loaded scene. Absent without a map. */\n    readonly textureGroup?: number;\n    /** Affine map [a,b,c,d,e,f] for the selected texture, before wrapping. Omitted for identity. */\n    transform?: readonly [number, number, number, number, number, number];\n    /** Raw model coordinates. A map samples at (a*u + c*v + e, b*u + d*v + f). */\n    uv: Float32Array;\n    indices?: Uint32Array;\n    preview?: HTMLCanvasElement;\n}",
+        "members": [
+          {
+            "name": "channels",
+            "signature": "readonly channels?: readonly Channel[];"
+          },
+          {
+            "name": "textureGroup",
+            "signature": "readonly textureGroup?: number;",
+            "description": "Opaque ID for a source image and affine placement in this loaded scene. Absent without a map."
+          },
+          {
+            "name": "transform",
+            "signature": "transform?: readonly [number, number, number, number, number, number];",
+            "description": "Affine map [a,b,c,d,e,f] for the selected texture, before wrapping. Omitted for identity."
+          },
+          {
+            "name": "uv",
+            "signature": "uv: Float32Array;",
+            "description": "Raw model coordinates. A map samples at (a*u + c*v + e, b*u + d*v + f)."
+          },
+          {
+            "name": "indices",
+            "signature": "indices?: Uint32Array;"
+          },
+          {
+            "name": "preview",
+            "signature": "preview?: HTMLCanvasElement;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "ViewerState",
+        "signature": "export interface ViewerState {\n    readonly model: ModelInfo | null;\n    readonly mode: Mode;\n    readonly loading: boolean;\n    readonly error: ViewerError | null;\n    readonly destroyed: boolean;\n}",
+        "members": [
+          {
+            "name": "model",
+            "signature": "readonly model: ModelInfo | null;"
+          },
+          {
+            "name": "mode",
+            "signature": "readonly mode: Mode;"
+          },
+          {
+            "name": "loading",
+            "signature": "readonly loading: boolean;"
+          },
+          {
+            "name": "error",
+            "signature": "readonly error: ViewerError | null;"
+          },
+          {
+            "name": "destroyed",
+            "signature": "readonly destroyed: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Light",
+        "signature": "export interface Light {\n    readonly azimuth: number;\n    readonly elevation: number;\n    readonly distance: number;\n    readonly intensity: number;\n    readonly color: string;\n    readonly size: number;\n    readonly shadow: number;\n}",
+        "members": [
+          {
+            "name": "azimuth",
+            "signature": "readonly azimuth: number;"
+          },
+          {
+            "name": "elevation",
+            "signature": "readonly elevation: number;"
+          },
+          {
+            "name": "distance",
+            "signature": "readonly distance: number;"
+          },
+          {
+            "name": "intensity",
+            "signature": "readonly intensity: number;"
+          },
+          {
+            "name": "color",
+            "signature": "readonly color: string;"
+          },
+          {
+            "name": "size",
+            "signature": "readonly size: number;"
+          },
+          {
+            "name": "shadow",
+            "signature": "readonly shadow: number;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Lighting",
+        "signature": "export interface Lighting {\n    readonly exposure: number;\n    readonly ambient: number;\n    readonly key: Light;\n    readonly fill: Light;\n    readonly rim: Light;\n}",
+        "members": [
+          {
+            "name": "exposure",
+            "signature": "readonly exposure: number;"
+          },
+          {
+            "name": "ambient",
+            "signature": "readonly ambient: number;"
+          },
+          {
+            "name": "key",
+            "signature": "readonly key: Light;"
+          },
+          {
+            "name": "fill",
+            "signature": "readonly fill: Light;"
+          },
+          {
+            "name": "rim",
+            "signature": "readonly rim: Light;"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "LightingPatch",
+        "signature": "export type LightingPatch = {\n    [K in keyof Lighting]?: Lighting[K] extends Light ? Partial<Light> : number;\n};"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "ColorLUT",
+        "signature": "export interface ColorLUT {\n    readonly dimension: 1 | 3;\n    readonly size: number;\n    readonly min: readonly number[];\n    readonly max: readonly number[];\n    /** Base64 RGB triples, little-endian float32. Red varies fastest. */\n    readonly data: string;\n}",
+        "members": [
+          {
+            "name": "dimension",
+            "signature": "readonly dimension: 1 | 3;"
+          },
+          {
+            "name": "size",
+            "signature": "readonly size: number;"
+          },
+          {
+            "name": "min",
+            "signature": "readonly min: readonly number[];"
+          },
+          {
+            "name": "max",
+            "signature": "readonly max: readonly number[];"
+          },
+          {
+            "name": "data",
+            "signature": "readonly data: string;",
+            "description": "Base64 RGB triples, little-endian float32. Red varies fastest."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "WireframeSettings",
+        "signature": "export interface WireframeSettings {\n    readonly wireframeColor: string | null;\n    /** 0–1, default 0.72. Zero hides every stroke. */\n    readonly wireframeOpacity: number;\n    /** Width multiplier, 0.25–4. Default 1. */\n    readonly wireframeWidth: number;\n    /** Adapt both width and opacity to zoom. Defaults to true. */\n    readonly wireframeAdaptive: boolean;\n}",
+        "members": [
+          {
+            "name": "wireframeColor",
+            "signature": "readonly wireframeColor: string | null;"
+          },
+          {
+            "name": "wireframeOpacity",
+            "signature": "readonly wireframeOpacity: number;",
+            "description": "0–1, default 0.72. Zero hides every stroke."
+          },
+          {
+            "name": "wireframeWidth",
+            "signature": "readonly wireframeWidth: number;",
+            "description": "Width multiplier, 0.25–4. Default 1."
+          },
+          {
+            "name": "wireframeAdaptive",
+            "signature": "readonly wireframeAdaptive: boolean;",
+            "description": "Adapt both width and opacity to zoom. Defaults to true."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MaterialSettings",
+        "signature": "export interface MaterialSettings {\n    readonly normalStrength: number;\n    readonly roughnessScale: number;\n    readonly metallicScale: number;\n    readonly specularGain: number;\n    readonly scatterMix: number;\n    readonly scatterRadius: number;\n    readonly corneaCoat: number;\n}",
+        "members": [
+          {
+            "name": "normalStrength",
+            "signature": "readonly normalStrength: number;"
+          },
+          {
+            "name": "roughnessScale",
+            "signature": "readonly roughnessScale: number;"
+          },
+          {
+            "name": "metallicScale",
+            "signature": "readonly metallicScale: number;"
+          },
+          {
+            "name": "specularGain",
+            "signature": "readonly specularGain: number;"
+          },
+          {
+            "name": "scatterMix",
+            "signature": "readonly scatterMix: number;"
+          },
+          {
+            "name": "scatterRadius",
+            "signature": "readonly scatterRadius: number;"
+          },
+          {
+            "name": "corneaCoat",
+            "signature": "readonly corneaCoat: number;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "StudioSettings",
+        "signature": "export interface StudioSettings {\n    readonly environment: 'off' | 'dark' | 'light';\n    readonly power: number;\n    readonly reflections: number;\n    readonly floor: boolean;\n}",
+        "members": [
+          {
+            "name": "environment",
+            "signature": "readonly environment: 'off' | 'dark' | 'light';"
+          },
+          {
+            "name": "power",
+            "signature": "readonly power: number;"
+          },
+          {
+            "name": "reflections",
+            "signature": "readonly reflections: number;"
+          },
+          {
+            "name": "floor",
+            "signature": "readonly floor: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Settings",
+        "signature": "export interface Settings extends WireframeSettings {\n    readonly version: 1;\n    readonly lighting: Lighting;\n    readonly material: MaterialSettings;\n    readonly studio: StudioSettings;\n    readonly toneMapping: 'neutral' | 'reinhard' | 'linear';\n    readonly contrast: number;\n    readonly saturation: number;\n    readonly background: string | null;\n    readonly lut: ColorLUT | null;\n}",
+        "members": [
+          {
+            "name": "version",
+            "signature": "readonly version: 1;"
+          },
+          {
+            "name": "lighting",
+            "signature": "readonly lighting: Lighting;"
+          },
+          {
+            "name": "material",
+            "signature": "readonly material: MaterialSettings;"
+          },
+          {
+            "name": "studio",
+            "signature": "readonly studio: StudioSettings;"
+          },
+          {
+            "name": "toneMapping",
+            "signature": "readonly toneMapping: 'neutral' | 'reinhard' | 'linear';"
+          },
+          {
+            "name": "contrast",
+            "signature": "readonly contrast: number;"
+          },
+          {
+            "name": "saturation",
+            "signature": "readonly saturation: number;"
+          },
+          {
+            "name": "background",
+            "signature": "readonly background: string | null;"
+          },
+          {
+            "name": "lut",
+            "signature": "readonly lut: ColorLUT | null;"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "SettingsPatch",
+        "signature": "export type SettingsPatch = Partial<Omit<Settings, 'lighting' | 'material' | 'studio'>> & {\n    lighting?: LightingPatch;\n    material?: Partial<MaterialSettings>;\n    studio?: Partial<StudioSettings>;\n};"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "ControlPosition",
+        "signature": "export type ControlPosition = 'top-left' | 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Tool",
+        "signature": "type Tool = 'open' | 'settings' | 'inspect' | 'reset' | 'help' | 'fullscreen' | 'wireframe' | 'solid' | 'textured' | 'maps';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Control",
+        "signature": "export type Control = Tool | 'shading' | 'info' | 'view' | 'photos' | 'references';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "Positions",
+        "signature": "export type Positions = Readonly<Partial<Record<Exclude<Control, 'references'>, ControlPosition>> & {\n    /** Follow the named tool. Fall back to the top left when it is unavailable. */\n    references?: ControlPosition | Readonly<{\n        relativeTo: Tool;\n        side: 'left' | 'right';\n    }>;\n}>;"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Viewer",
+        "signature": "export interface Viewer extends Core {\n    readonly positions: Positions;\n    /** Replace the layout overrides. Null restores the standard arrangement. */\n    setPositions(positions: Positions | null): void;\n    /** Replace the independent stills. Null or an empty array removes the gallery. */\n    setReferences(images: readonly Blob[] | null): Promise<void>;\n    readonly settings: Settings;\n    readonly hasBackgroundImage: boolean;\n    setSettings(patch: SettingsPatch): void;\n    resetSettings(): void;\n    exportSettings(): string;\n    importSettings(json: string): void;\n    setLUT(cube: string | null): void;\n    setBackgroundImage(image: Blob | null): Promise<void>;\n}",
+        "members": [
+          {
+            "name": "positions",
+            "signature": "readonly positions: Positions;"
+          },
+          {
+            "name": "setPositions",
+            "signature": "setPositions(positions: Positions | null): void;",
+            "description": "Replace the layout overrides. Null restores the standard arrangement."
+          },
+          {
+            "name": "setReferences",
+            "signature": "setReferences(images: readonly Blob[] | null): Promise<void>;",
+            "description": "Replace the independent stills. Null or an empty array removes the gallery."
+          },
+          {
+            "name": "settings",
+            "signature": "readonly settings: Settings;"
+          },
+          {
+            "name": "hasBackgroundImage",
+            "signature": "readonly hasBackgroundImage: boolean;"
+          },
+          {
+            "name": "setSettings",
+            "signature": "setSettings(patch: SettingsPatch): void;"
+          },
+          {
+            "name": "resetSettings",
+            "signature": "resetSettings(): void;"
+          },
+          {
+            "name": "exportSettings",
+            "signature": "exportSettings(): string;"
+          },
+          {
+            "name": "importSettings",
+            "signature": "importSettings(json: string): void;"
+          },
+          {
+            "name": "setLUT",
+            "signature": "setLUT(cube: string | null): void;"
+          },
+          {
+            "name": "setBackgroundImage",
+            "signature": "setBackgroundImage(image: Blob | null): Promise<void>;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "CoreOptions",
+        "signature": "export interface CoreOptions {\n    /** Optional local importers. Binary glTF is built in. */\n    importers?: readonly ModelImporter[];\n    /** Limit the longest side of uploaded textures. Set to 8192 for full size. */\n    maxTextureSize?: number;\n    /** Core accepts wireframe appearance only. */\n    appearance?: Partial<WireframeSettings>;\n    /** Override individual settings on the default three-light stage. */\n    lighting?: LightingPatch;\n    /** A finite 700 ms arrival for a portrait loaded without a custom view. */\n    entrance?: boolean;\n    /** Continue a released 3D drag briefly. Defaults to true unless motion is reduced. */\n    inertia?: boolean;\n    /** Cap device pixel ratio. The backing store is also capped at four megapixels. */\n    pixelRatio?: number;\n    /** Simplify lighting on software-rendered Android and other limited GPUs. */\n    renderQuality?: RenderQuality;\n    /** Request multisample antialiasing on a new WebGL context. Defaults to true. */\n    antialias?: boolean;\n    /** Reduce resolution during sustained slow motion. Defaults to touch and low-memory devices. */\n    adaptiveQuality?: boolean;\n    /** One decoder on constrained devices, up to two on high-memory desktops. */\n    imageConcurrency?: 1 | 2;\n    /** Only set when the caller owns the context and will also discard the canvas. */\n    releaseContextOnDestroy?: boolean;\n    /** Set to 'focus' when the surrounding page scrolls. */\n    wheel?: 'always' | 'focus';\n    interactive?: boolean;\n    /** Reserved CSS pixels around the fitted view. The profile reflects the active framing. */\n    padding?: (width: number, height: number, profile?: Profile) => Padding;\n    /** Receive channel thumbnails and on-demand source readers after a successful load. */\n    mapPreviews?: (model: ModelInfo, tiles: ReadonlyMap<Channel, HTMLCanvasElement>, sources: MapSources) => void;\n    onChange?: (state: ViewerState) => void;\n    /** Canvas CSS pixels. The projected 3D pivot may be outside the canvas. */\n    onFrame?: (view: {\n        x: number;\n        y: number;\n        width: number;\n        height: number;\n        pivot?: {\n            x: number;\n            y: number;\n        };\n    }) => void;\n}",
+        "members": [
+          {
+            "name": "importers",
+            "signature": "importers?: readonly ModelImporter[];",
+            "description": "Optional local importers. Binary glTF is built in."
+          },
+          {
+            "name": "maxTextureSize",
+            "signature": "maxTextureSize?: number;",
+            "description": "Limit the longest side of uploaded textures. Set to 8192 for full size."
+          },
+          {
+            "name": "appearance",
+            "signature": "appearance?: Partial<WireframeSettings>;",
+            "description": "Core accepts wireframe appearance only."
+          },
+          {
+            "name": "lighting",
+            "signature": "lighting?: LightingPatch;",
+            "description": "Override individual settings on the default three-light stage."
+          },
+          {
+            "name": "entrance",
+            "signature": "entrance?: boolean;",
+            "description": "A finite 700 ms arrival for a portrait loaded without a custom view."
+          },
+          {
+            "name": "inertia",
+            "signature": "inertia?: boolean;",
+            "description": "Continue a released 3D drag briefly. Defaults to true unless motion is reduced."
+          },
+          {
+            "name": "pixelRatio",
+            "signature": "pixelRatio?: number;",
+            "description": "Cap device pixel ratio. The backing store is also capped at four megapixels."
+          },
+          {
+            "name": "renderQuality",
+            "signature": "renderQuality?: RenderQuality;",
+            "description": "Simplify lighting on software-rendered Android and other limited GPUs."
+          },
+          {
+            "name": "antialias",
+            "signature": "antialias?: boolean;",
+            "description": "Request multisample antialiasing on a new WebGL context. Defaults to true."
+          },
+          {
+            "name": "adaptiveQuality",
+            "signature": "adaptiveQuality?: boolean;",
+            "description": "Reduce resolution during sustained slow motion. Defaults to touch and low-memory devices."
+          },
+          {
+            "name": "imageConcurrency",
+            "signature": "imageConcurrency?: 1 | 2;",
+            "description": "One decoder on constrained devices, up to two on high-memory desktops."
+          },
+          {
+            "name": "releaseContextOnDestroy",
+            "signature": "releaseContextOnDestroy?: boolean;",
+            "description": "Only set when the caller owns the context and will also discard the canvas."
+          },
+          {
+            "name": "wheel",
+            "signature": "wheel?: 'always' | 'focus';",
+            "description": "Set to 'focus' when the surrounding page scrolls."
+          },
+          {
+            "name": "interactive",
+            "signature": "interactive?: boolean;"
+          },
+          {
+            "name": "padding",
+            "signature": "padding?: (width: number, height: number, profile?: Profile) => Padding;",
+            "description": "Reserved CSS pixels around the fitted view. The profile reflects the active framing."
+          },
+          {
+            "name": "mapPreviews",
+            "signature": "mapPreviews?: (model: ModelInfo, tiles: ReadonlyMap<Channel, HTMLCanvasElement>, sources: MapSources) => void;",
+            "description": "Receive channel thumbnails and on-demand source readers after a successful load."
+          },
+          {
+            "name": "onChange",
+            "signature": "onChange?: (state: ViewerState) => void;"
+          },
+          {
+            "name": "onFrame",
+            "signature": "onFrame?: (view: {\n        x: number;\n        y: number;\n        width: number;\n        height: number;\n        pivot?: {\n            x: number;\n            y: number;\n        };\n    }) => void;",
+            "description": "Canvas CSS pixels. The projected 3D pivot may be outside the canvas."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Core",
+        "signature": "export interface Core extends Navigation, ViewerState {\n    readonly canvas: HTMLCanvasElement;\n    readonly clips: readonly Clip[];\n    readonly canPlayAll: boolean;\n    readonly playback: Playback;\n    readonly morphs: readonly Morph[];\n    readonly parts: readonly Part[];\n    readonly inspection: Inspection;\n    readonly formats: readonly string[];\n    setClip(index: number): void;\n    play(clip?: number): void;\n    /** Play non-overlapping animation tracks together, in file order. */\n    playAll(): void;\n    pause(): void;\n    seek(seconds: number): void;\n    setSpeed(speed: number): void;\n    setLoop(loop: boolean): void;\n    restPose(): void;\n    setMorph(index: number, value: number): void;\n    resetMorphs(): void;\n    setPartVisible(index: number, visible: boolean): void;\n    setInspection(patch: InspectionPatch): void;\n    getUV(index: number, uvSet: number, includePreview?: boolean, channel?: Channel): UVLayout | null;\n    setDirection(direction: Direction): void;\n    /** Vertical angle in degrees at 1x zoom. Use 'auto' for the original framing. */\n    setFOV(fov: FieldOfView): void;\n    readonly fov: FieldOfView;\n    readonly settings: WireframeSettings;\n    setSettings(patch: Partial<WireframeSettings>): void;\n    resetSettings(): void;\n    /** Selected 3D pivot. Defaults to 'auto' for each new model. */\n    readonly center: Center;\n    /** Resolved pivot in GLB world coordinates, or null without a model. */\n    readonly centerPoint: readonly [number, number, number] | null;\n    /** Change the 3D pivot without reloading geometry or moving a calibrated camera. */\n    setCenter(center: Center): void;\n    readonly lighting: Lighting;\n    setLighting(patch: LightingPatch): void;\n    resetLighting(): void;\n    readonly frames: number;\n    readonly wireframe: WireReport | null;\n    load(input: ModelInput, options?: LoadOptions): Promise<ModelInfo>;\n    setMode(mode: Mode): void;\n    resize(): void;\n    destroy(): void;\n}",
+        "members": [
+          {
+            "name": "canvas",
+            "signature": "readonly canvas: HTMLCanvasElement;"
+          },
+          {
+            "name": "clips",
+            "signature": "readonly clips: readonly Clip[];"
+          },
+          {
+            "name": "canPlayAll",
+            "signature": "readonly canPlayAll: boolean;"
+          },
+          {
+            "name": "playback",
+            "signature": "readonly playback: Playback;"
+          },
+          {
+            "name": "morphs",
+            "signature": "readonly morphs: readonly Morph[];"
+          },
+          {
+            "name": "parts",
+            "signature": "readonly parts: readonly Part[];"
+          },
+          {
+            "name": "inspection",
+            "signature": "readonly inspection: Inspection;"
+          },
+          {
+            "name": "formats",
+            "signature": "readonly formats: readonly string[];"
+          },
+          {
+            "name": "setClip",
+            "signature": "setClip(index: number): void;"
+          },
+          {
+            "name": "play",
+            "signature": "play(clip?: number): void;"
+          },
+          {
+            "name": "playAll",
+            "signature": "playAll(): void;",
+            "description": "Play non-overlapping animation tracks together, in file order."
+          },
+          {
+            "name": "pause",
+            "signature": "pause(): void;"
+          },
+          {
+            "name": "seek",
+            "signature": "seek(seconds: number): void;"
+          },
+          {
+            "name": "setSpeed",
+            "signature": "setSpeed(speed: number): void;"
+          },
+          {
+            "name": "setLoop",
+            "signature": "setLoop(loop: boolean): void;"
+          },
+          {
+            "name": "restPose",
+            "signature": "restPose(): void;"
+          },
+          {
+            "name": "setMorph",
+            "signature": "setMorph(index: number, value: number): void;"
+          },
+          {
+            "name": "resetMorphs",
+            "signature": "resetMorphs(): void;"
+          },
+          {
+            "name": "setPartVisible",
+            "signature": "setPartVisible(index: number, visible: boolean): void;"
+          },
+          {
+            "name": "setInspection",
+            "signature": "setInspection(patch: InspectionPatch): void;"
+          },
+          {
+            "name": "getUV",
+            "signature": "getUV(index: number, uvSet: number, includePreview?: boolean, channel?: Channel): UVLayout | null;"
+          },
+          {
+            "name": "setDirection",
+            "signature": "setDirection(direction: Direction): void;"
+          },
+          {
+            "name": "setFOV",
+            "signature": "setFOV(fov: FieldOfView): void;",
+            "description": "Vertical angle in degrees at 1x zoom. Use 'auto' for the original framing."
+          },
+          {
+            "name": "fov",
+            "signature": "readonly fov: FieldOfView;"
+          },
+          {
+            "name": "settings",
+            "signature": "readonly settings: WireframeSettings;"
+          },
+          {
+            "name": "setSettings",
+            "signature": "setSettings(patch: Partial<WireframeSettings>): void;"
+          },
+          {
+            "name": "resetSettings",
+            "signature": "resetSettings(): void;"
+          },
+          {
+            "name": "center",
+            "signature": "readonly center: Center;",
+            "description": "Selected 3D pivot. Defaults to 'auto' for each new model."
+          },
+          {
+            "name": "centerPoint",
+            "signature": "readonly centerPoint: readonly [number, number, number] | null;",
+            "description": "Resolved pivot in GLB world coordinates, or null without a model."
+          },
+          {
+            "name": "setCenter",
+            "signature": "setCenter(center: Center): void;",
+            "description": "Change the 3D pivot without reloading geometry or moving a calibrated camera."
+          },
+          {
+            "name": "lighting",
+            "signature": "readonly lighting: Lighting;"
+          },
+          {
+            "name": "setLighting",
+            "signature": "setLighting(patch: LightingPatch): void;"
+          },
+          {
+            "name": "resetLighting",
+            "signature": "resetLighting(): void;"
+          },
+          {
+            "name": "frames",
+            "signature": "readonly frames: number;"
+          },
+          {
+            "name": "wireframe",
+            "signature": "readonly wireframe: WireReport | null;"
+          },
+          {
+            "name": "load",
+            "signature": "load(input: ModelInput, options?: LoadOptions): Promise<ModelInfo>;"
+          },
+          {
+            "name": "setMode",
+            "signature": "setMode(mode: Mode): void;"
+          },
+          {
+            "name": "resize",
+            "signature": "resize(): void;"
+          },
+          {
+            "name": "destroy",
+            "signature": "destroy(): void;"
+          }
+        ]
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export {};"
+      }
+    ],
+    "calibration.d.ts": [
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "PhotoCamera",
+        "signature": "export interface PhotoCamera {\n    readonly photo: number;\n    readonly image_size: readonly number[];\n    readonly intrinsics: {\n        readonly fx: number;\n        readonly fy: number;\n        readonly cx: number;\n        readonly cy: number;\n    };\n    readonly camera_to_world: readonly (readonly number[])[];\n}",
+        "members": [
+          {
+            "name": "photo",
+            "signature": "readonly photo: number;"
+          },
+          {
+            "name": "image_size",
+            "signature": "readonly image_size: readonly number[];"
+          },
+          {
+            "name": "intrinsics",
+            "signature": "readonly intrinsics: {\n        readonly fx: number;\n        readonly fy: number;\n        readonly cx: number;\n        readonly cy: number;\n    };"
+          },
+          {
+            "name": "camera_to_world",
+            "signature": "readonly camera_to_world: readonly (readonly number[])[];"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "CameraSet",
+        "signature": "export interface CameraSet {\n    readonly items: readonly (PhotoCamera | null)[];\n}",
+        "members": [
+          {
+            "name": "items",
+            "signature": "readonly items: readonly (PhotoCamera | null)[];"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "HeadCameras",
+        "signature": "export type HeadCameras = CameraSet;"
+      },
+      {
+        "kind": "FirstStatement",
+        "signature": "declare const errors: {\n    busy: string;\n    files: string;\n    json: string;\n    numbers: string;\n    calibration: string;\n    source: string;\n    selection: string;\n    unavailable: string;\n    wipe: string;\n    view: string;\n};"
+      },
+      {
+        "kind": "ClassDeclaration",
+        "name": "CalibrationError",
+        "signature": "export declare class CalibrationError extends Error {\n    readonly code: keyof typeof errors;\n    constructor(code: keyof typeof errors);\n}",
+        "members": [
+          {
+            "name": "code",
+            "signature": "readonly code: keyof typeof errors;"
+          },
+          {
+            "signature": "constructor(code: keyof typeof errors);"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "Fit",
+        "signature": "export interface Fit {\n    scale: number;\n    /** Position of the GLB origin after the viewer normalizes the scene. */\n    origin: ArrayLike<number>;\n}",
+        "members": [
+          {
+            "name": "scale",
+            "signature": "scale: number;"
+          },
+          {
+            "name": "origin",
+            "signature": "origin: ArrayLike<number>;",
+            "description": "Position of the GLB origin after the viewer normalizes the scene."
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "calibrate",
+        "signature": "export declare function calibrate(camera: PhotoCamera, index: number, fit: Fit): {\n    size: readonly [any, any];\n    frame(width: number, height: number, zoom: number, panX: number, panY: number): {\n        view: Float32Array<ArrayBuffer>;\n        projection: Float32Array<ArrayBuffer>;\n        distance: number;\n        offset: Float32Array<ArrayBuffer>;\n        bounds: {\n            x: number;\n            y: number;\n            width: number;\n            height: number;\n        };\n        overlay: boolean;\n        relativeZoom: number;\n    };\n};"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export {};"
+      }
+    ],
+    "core.d.ts": [
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import type { Core, CoreOptions } from './api.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export { ViewerError, limits } from './api.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export type { Lighting, Light, LightingPatch, Channel, Mode, Orbit, Center, Padding, View, ModelInput, LoadOptions, Profile, Surface, PrimitiveHint, WireReport, ModelImporter, Direction, FieldOfView, SourceTopology, RenderQuality, Inspection, InspectionPatch, Clip, Playback, Morph, Part, UVLayout, MapSources, ModelInfo, ViewerState, WireframeSettings, CoreOptions, Core } from './api.js';"
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "createCore",
+        "signature": "export declare function createCore(canvas: HTMLCanvasElement, options?: CoreOptions): Core;"
+      }
+    ],
+    "formats.d.ts": [
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { type ModelImporter } from './api.js';"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "DracoAccessor",
+        "signature": "export interface DracoAccessor {\n    readonly count: number;\n    readonly type: string;\n    readonly componentType: number;\n    readonly normalized: boolean;\n}",
+        "members": [
+          {
+            "name": "count",
+            "signature": "readonly count: number;"
+          },
+          {
+            "name": "type",
+            "signature": "readonly type: string;"
+          },
+          {
+            "name": "componentType",
+            "signature": "readonly componentType: number;"
+          },
+          {
+            "name": "normalized",
+            "signature": "readonly normalized: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "DracoRequest",
+        "signature": "export interface DracoRequest {\n    /** An independent copy that the decoder can transfer to its worker. */\n    readonly bytes: Uint8Array<ArrayBuffer>;\n    readonly attributes: Readonly<Record<string, DracoAccessor & {\n        readonly id: number;\n    }>>;\n    readonly indices?: DracoAccessor;\n    readonly mode: number;\n    readonly signal: AbortSignal;\n}",
+        "members": [
+          {
+            "name": "bytes",
+            "signature": "readonly bytes: Uint8Array<ArrayBuffer>;",
+            "description": "An independent copy that the decoder can transfer to its worker."
+          },
+          {
+            "name": "attributes",
+            "signature": "readonly attributes: Readonly<Record<string, DracoAccessor & {\n        readonly id: number;\n    }>>;"
+          },
+          {
+            "name": "indices",
+            "signature": "readonly indices?: DracoAccessor;"
+          },
+          {
+            "name": "mode",
+            "signature": "readonly mode: number;"
+          },
+          {
+            "name": "signal",
+            "signature": "readonly signal: AbortSignal;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "DracoResult",
+        "signature": "export interface DracoResult {\n    /** One packed typed array per requested semantic, in the declared component type. */\n    attributes: Record<string, Int8Array | Uint8Array | Int16Array | Uint16Array | Uint32Array | Float32Array>;\n    indices?: Uint8Array | Uint16Array | Uint32Array;\n}",
+        "members": [
+          {
+            "name": "attributes",
+            "signature": "attributes: Record<string, Int8Array | Uint8Array | Int16Array | Uint16Array | Uint32Array | Float32Array>;",
+            "description": "One packed typed array per requested semantic, in the declared component type."
+          },
+          {
+            "name": "indices",
+            "signature": "indices?: Uint8Array | Uint16Array | Uint32Array;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "KTX2Request",
+        "signature": "export interface KTX2Request {\n    readonly bytes: Uint8Array<ArrayBuffer>;\n    readonly width: number;\n    readonly height: number;\n    readonly signal: AbortSignal;\n}",
+        "members": [
+          {
+            "name": "bytes",
+            "signature": "readonly bytes: Uint8Array<ArrayBuffer>;"
+          },
+          {
+            "name": "width",
+            "signature": "readonly width: number;"
+          },
+          {
+            "name": "height",
+            "signature": "readonly height: number;"
+          },
+          {
+            "name": "signal",
+            "signature": "readonly signal: AbortSignal;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "FormatCodecs",
+        "signature": "export interface FormatCodecs {\n    decodeDraco?: (request: DracoRequest) => DracoResult | Promise<DracoResult>;\n    /** Return encoded PNG or WebP bytes for the full-resolution first level. */\n    transcodeKTX2?: (request: KTX2Request) => Uint8Array<ArrayBuffer> | Promise<Uint8Array<ArrayBuffer>>;\n}",
+        "members": [
+          {
+            "name": "decodeDraco",
+            "signature": "decodeDraco?: (request: DracoRequest) => DracoResult | Promise<DracoResult>;"
+          },
+          {
+            "name": "transcodeKTX2",
+            "signature": "transcodeKTX2?: (request: KTX2Request) => Uint8Array<ArrayBuffer> | Promise<Uint8Array<ArrayBuffer>>;",
+            "description": "Return encoded PNG or WebP bytes for the full-resolution first level."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "FormatOptions",
+        "signature": "export interface FormatOptions extends FormatCodecs {\n    /** Follow horizontal BVH travel by default. World space keeps the full trajectory on a fixed stage. */\n    bvhMotion?: 'in-place' | 'world';\n}",
+        "members": [
+          {
+            "name": "bvhMotion",
+            "signature": "bvhMotion?: 'in-place' | 'world';",
+            "description": "Follow horizontal BVH travel by default. World space keeps the full trajectory on a fixed stage."
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "createFormats",
+        "signature": "export declare function createFormats(options?: FormatOptions): ModelImporter;"
+      },
+      {
+        "kind": "FirstStatement",
+        "signature": "export declare const formats: ModelImporter;"
+      }
+    ],
+    "inspector.d.ts": [
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { type Viewer } from './api.js';"
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "installInspector",
+        "signature": "export declare function installInspector(viewer: Viewer, signal: AbortSignal): void;"
+      }
+    ],
+    "media.d.ts": [
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MediaFile",
+        "signature": "export type MediaFile = Blob | ArrayBuffer;"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MediaMap",
+        "signature": "export type MediaMap = 'baseColor' | 'normal' | 'roughness' | 'metallic' | 'occlusion' | 'orm' | 'emissive' | 'height' | 'opacity' | 'environment';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MediaMaps",
+        "signature": "export type MediaMaps = Partial<Record<MediaMap, MediaFile>>;"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MediaInput",
+        "signature": "export type MediaInput = MediaFile | MediaMaps;"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaLoadOptions",
+        "signature": "export interface MediaLoadOptions {\n    name?: string;\n    /** File extension, without a period. Required for anonymous SPLAT, KSPLAT or SOG bytes. */\n    format?: string;\n    /** Opt in to all SPZ points within the desktop budget. Large captures use base colors. */\n    splatQuality?: 'auto' | 'full';\n    /** Start this splat capture in fly mode. Does not affect subsequent loads. */\n    camera?: MediaCameraPose;\n    signal?: AbortSignal;\n}",
+        "members": [
+          {
+            "name": "name",
+            "signature": "name?: string;"
+          },
+          {
+            "name": "format",
+            "signature": "format?: string;",
+            "description": "File extension, without a period. Required for anonymous SPLAT, KSPLAT or SOG bytes."
+          },
+          {
+            "name": "splatQuality",
+            "signature": "splatQuality?: 'auto' | 'full';",
+            "description": "Opt in to all SPZ points within the desktop budget. Large captures use base colors."
+          },
+          {
+            "name": "camera",
+            "signature": "camera?: MediaCameraPose;",
+            "description": "Start this splat capture in fly mode. Does not affect subsequent loads."
+          },
+          {
+            "name": "signal",
+            "signature": "signal?: AbortSignal;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaAppearance",
+        "signature": "export interface MediaAppearance {\n    readonly shape: 'sphere' | 'box' | 'cylinder' | 'plane';\n    readonly tiling: number;\n    readonly metallic: number;\n    readonly roughness: number;\n    readonly occlusion: number;\n    readonly environment: number;\n    readonly exposure: number;\n    readonly performance: boolean;\n    readonly background: string;\n    readonly cameraMode: 'orbit' | 'fly';\n    readonly horizonLock: boolean;\n}",
+        "members": [
+          {
+            "name": "shape",
+            "signature": "readonly shape: 'sphere' | 'box' | 'cylinder' | 'plane';"
+          },
+          {
+            "name": "tiling",
+            "signature": "readonly tiling: number;"
+          },
+          {
+            "name": "metallic",
+            "signature": "readonly metallic: number;"
+          },
+          {
+            "name": "roughness",
+            "signature": "readonly roughness: number;"
+          },
+          {
+            "name": "occlusion",
+            "signature": "readonly occlusion: number;"
+          },
+          {
+            "name": "environment",
+            "signature": "readonly environment: number;"
+          },
+          {
+            "name": "exposure",
+            "signature": "readonly exposure: number;"
+          },
+          {
+            "name": "performance",
+            "signature": "readonly performance: boolean;"
+          },
+          {
+            "name": "background",
+            "signature": "readonly background: string;"
+          },
+          {
+            "name": "cameraMode",
+            "signature": "readonly cameraMode: 'orbit' | 'fly';"
+          },
+          {
+            "name": "horizonLock",
+            "signature": "readonly horizonLock: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MediaPoint",
+        "signature": "export type MediaPoint = readonly [number, number, number];"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "MediaCameraPose",
+        "signature": "export type MediaCameraPose = 'center' | {\n    /** Eye position in the original capture coordinates. */\n    readonly position: MediaPoint;\n    /** Nonzero view vector in the same axes, not a target point. */\n    readonly direction: MediaPoint;\n    /** Nonzero reference vertical in capture coordinates. New loads default to +Y. */\n    readonly up?: MediaPoint;\n    /** Vertical field of view in degrees, from 10 to 120. Defaults to 75. */\n    readonly fov?: number;\n};"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaCamera",
+        "signature": "export interface MediaCamera {\n    /** Position and custom pivot use the capture's original coordinates. */\n    readonly position: MediaPoint;\n    readonly direction: MediaPoint;\n    /** Unit reference vertical, independent of pitch and roll. */\n    readonly up: MediaPoint;\n    /** Vertical field of view in degrees. */\n    readonly fov: number;\n    readonly pivot: MediaPoint | null;\n    /** Degrees around the line of sight. Zero while the horizon is locked. */\n    readonly roll: number;\n}",
+        "members": [
+          {
+            "name": "position",
+            "signature": "readonly position: MediaPoint;",
+            "description": "Position and custom pivot use the capture's original coordinates."
+          },
+          {
+            "name": "direction",
+            "signature": "readonly direction: MediaPoint;"
+          },
+          {
+            "name": "up",
+            "signature": "readonly up: MediaPoint;",
+            "description": "Unit reference vertical, independent of pitch and roll."
+          },
+          {
+            "name": "fov",
+            "signature": "readonly fov: number;",
+            "description": "Vertical field of view in degrees."
+          },
+          {
+            "name": "pivot",
+            "signature": "readonly pivot: MediaPoint | null;"
+          },
+          {
+            "name": "roll",
+            "signature": "readonly roll: number;",
+            "description": "Degrees around the line of sight. Zero while the horizon is locked."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaInfo",
+        "signature": "export interface MediaInfo {\n    readonly kind: 'panorama' | 'material' | 'splat';\n    readonly format: string;\n    readonly name: string;\n    readonly bytes: number;\n    readonly width: number;\n    readonly height: number;\n    readonly maps: readonly MediaMap[];\n    /** Total and currently drawn splats. Large captures refine after camera motion. */\n    readonly count: number;\n    readonly visible: number;\n    /** The decoder selected a bounded preview and did not retain the full capture. */\n    readonly previewOnly: boolean;\n}",
+        "members": [
+          {
+            "name": "kind",
+            "signature": "readonly kind: 'panorama' | 'material' | 'splat';"
+          },
+          {
+            "name": "format",
+            "signature": "readonly format: string;"
+          },
+          {
+            "name": "name",
+            "signature": "readonly name: string;"
+          },
+          {
+            "name": "bytes",
+            "signature": "readonly bytes: number;"
+          },
+          {
+            "name": "width",
+            "signature": "readonly width: number;"
+          },
+          {
+            "name": "height",
+            "signature": "readonly height: number;"
+          },
+          {
+            "name": "maps",
+            "signature": "readonly maps: readonly MediaMap[];"
+          },
+          {
+            "name": "count",
+            "signature": "readonly count: number;",
+            "description": "Total and currently drawn splats. Large captures refine after camera motion."
+          },
+          {
+            "name": "visible",
+            "signature": "readonly visible: number;"
+          },
+          {
+            "name": "previewOnly",
+            "signature": "readonly previewOnly: boolean;",
+            "description": "The decoder selected a bounded preview and did not retain the full capture."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaError",
+        "signature": "export interface MediaError extends Error {\n    readonly code: 'input' | 'format' | 'decode' | 'avif' | 'limit' | 'settings' | 'camera' | 'gpu' | 'lost' | 'disposed';\n}",
+        "members": [
+          {
+            "name": "code",
+            "signature": "readonly code: 'input' | 'format' | 'decode' | 'avif' | 'limit' | 'settings' | 'camera' | 'gpu' | 'lost' | 'disposed';"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaState",
+        "signature": "export interface MediaState {\n    readonly model: MediaInfo | null;\n    /** Available for Gaussian splat captures. */\n    readonly camera: MediaCamera | null;\n    readonly appearance: MediaAppearance;\n    readonly loading: boolean;\n    readonly error: MediaError | null;\n    readonly destroyed: boolean;\n}",
+        "members": [
+          {
+            "name": "model",
+            "signature": "readonly model: MediaInfo | null;"
+          },
+          {
+            "name": "camera",
+            "signature": "readonly camera: MediaCamera | null;",
+            "description": "Available for Gaussian splat captures."
+          },
+          {
+            "name": "appearance",
+            "signature": "readonly appearance: MediaAppearance;"
+          },
+          {
+            "name": "loading",
+            "signature": "readonly loading: boolean;"
+          },
+          {
+            "name": "error",
+            "signature": "readonly error: MediaError | null;"
+          },
+          {
+            "name": "destroyed",
+            "signature": "readonly destroyed: boolean;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaOptions",
+        "signature": "export interface MediaOptions {\n    appearance?: Partial<MediaAppearance>;\n    pixelRatio?: number;\n    wheel?: 'focus' | 'always';\n    onChange?: (state: MediaState) => void;\n}",
+        "members": [
+          {
+            "name": "appearance",
+            "signature": "appearance?: Partial<MediaAppearance>;"
+          },
+          {
+            "name": "pixelRatio",
+            "signature": "pixelRatio?: number;"
+          },
+          {
+            "name": "wheel",
+            "signature": "wheel?: 'focus' | 'always';"
+          },
+          {
+            "name": "onChange",
+            "signature": "onChange?: (state: MediaState) => void;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "MediaViewer",
+        "signature": "export interface MediaViewer {\n    readonly state: MediaState;\n    load(input: MediaInput, options?: MediaLoadOptions): Promise<MediaInfo>;\n    setAppearance(patch: Partial<MediaAppearance>): void;\n    /** Enter fly mode at a capture pose, or look level from the fitted center. */\n    setCamera(pose: MediaCameraPose): void;\n    /** Set this capture's reference vertical without moving the eye or changing modes. */\n    setCameraUp(up: MediaPoint): void;\n    /** Use null for the automatic center. */\n    setPivot(point: MediaPoint | null): void;\n    /** Fractions of the canvas width and height, measured from the top left. */\n    pickPivot(x: number, y: number): boolean;\n    setRoll(degrees: number): void;\n    resize(): void;\n    reset(): void;\n    destroy(): void;\n}",
+        "members": [
+          {
+            "name": "state",
+            "signature": "readonly state: MediaState;"
+          },
+          {
+            "name": "load",
+            "signature": "load(input: MediaInput, options?: MediaLoadOptions): Promise<MediaInfo>;"
+          },
+          {
+            "name": "setAppearance",
+            "signature": "setAppearance(patch: Partial<MediaAppearance>): void;"
+          },
+          {
+            "name": "setCamera",
+            "signature": "setCamera(pose: MediaCameraPose): void;",
+            "description": "Enter fly mode at a capture pose, or look level from the fitted center."
+          },
+          {
+            "name": "setCameraUp",
+            "signature": "setCameraUp(up: MediaPoint): void;",
+            "description": "Set this capture's reference vertical without moving the eye or changing modes."
+          },
+          {
+            "name": "setPivot",
+            "signature": "setPivot(point: MediaPoint | null): void;",
+            "description": "Use null for the automatic center."
+          },
+          {
+            "name": "pickPivot",
+            "signature": "pickPivot(x: number, y: number): boolean;",
+            "description": "Fractions of the canvas width and height, measured from the top left."
+          },
+          {
+            "name": "setRoll",
+            "signature": "setRoll(degrees: number): void;"
+          },
+          {
+            "name": "resize",
+            "signature": "resize(): void;"
+          },
+          {
+            "name": "reset",
+            "signature": "reset(): void;"
+          },
+          {
+            "name": "destroy",
+            "signature": "destroy(): void;"
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "identifyMedia",
+        "signature": "export declare function identifyMedia(files: readonly File[] | FileList): Promise<MediaInput | undefined>;"
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "createMediaViewer",
+        "signature": "export declare function createMediaViewer(canvas: HTMLCanvasElement, options?: MediaOptions): MediaViewer;"
+      }
+    ],
+    "photo-decode.d.ts": [
+      {
+        "kind": "FirstStatement",
+        "signature": "declare const messages: {\n    'photo-input': string;\n    'photo-limit': string;\n    'photo-aspect': string;\n    'photo-decode': string;\n};"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "PhotoErrorCode",
+        "signature": "export type PhotoErrorCode = keyof typeof messages;"
+      },
+      {
+        "kind": "ClassDeclaration",
+        "name": "PhotoError",
+        "signature": "export declare class PhotoError extends Error {\n    readonly code: PhotoErrorCode;\n    constructor(code: PhotoErrorCode);\n}",
+        "members": [
+          {
+            "name": "code",
+            "signature": "readonly code: PhotoErrorCode;"
+          },
+          {
+            "signature": "constructor(code: PhotoErrorCode);"
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "inspect",
+        "signature": "export declare function inspect(buffer: ArrayBuffer): {\n    width: number;\n    height: number;\n    turn: number;\n    source: (privateCopy: boolean) => Blob;\n    type: string;\n};"
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "decodePhoto",
+        "signature": "export declare function decodePhoto(input: Blob | ArrayBuffer, size: readonly [number, number], signal: AbortSignal, maximum?: number): Promise<ImageBitmap>;"
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "orientedBitmap",
+        "signature": "export declare function orientedBitmap(source: Blob, turn: number, width: number, height: number, signal: AbortSignal): Promise<ImageBitmap>;"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export {};"
+      }
+    ],
+    "photo.d.ts": [
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { type ViewerOptions } from './viewer.js';"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import type { Viewer, ModelInput } from './api.js';"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { CalibrationError, type CameraSet } from './calibration.js';"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { PhotoError } from './photo-decode.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export * from './viewer.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export { CalibrationError, type CameraSet, type HeadCameras, type PhotoCamera } from './calibration.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export { PhotoError, type PhotoErrorCode } from './photo-decode.js';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "PhotoView",
+        "signature": "export type PhotoView = '2d' | '3d';"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "PhotoProvider",
+        "signature": "export type PhotoProvider = (photo: number, signal: AbortSignal) => ModelInput | Promise<ModelInput>;"
+      },
+      {
+        "kind": "TypeAliasDeclaration",
+        "name": "PhotoSource",
+        "signature": "export type PhotoSource = readonly (ModelInput | null | undefined)[] | PhotoProvider;"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "PhotoOptions",
+        "signature": "export interface PhotoOptions {\n    /** Original zero-based photo number, including any skipped slots. */\n    photo?: number;\n    /** Override the starting view for this collection. */\n    view?: PhotoView;\n    /** Optional subset of available indices, useful with a lazy provider. */\n    available?: readonly number[];\n    /** Visible thumbnails only. Array sources default to local, sequential previews. */\n    thumbnails?: PhotoProvider | false;\n}",
+        "members": [
+          {
+            "name": "photo",
+            "signature": "photo?: number;",
+            "description": "Original zero-based photo number, including any skipped slots."
+          },
+          {
+            "name": "view",
+            "signature": "view?: PhotoView;",
+            "description": "Override the starting view for this collection."
+          },
+          {
+            "name": "available",
+            "signature": "available?: readonly number[];",
+            "description": "Optional subset of available indices, useful with a lazy provider."
+          },
+          {
+            "name": "thumbnails",
+            "signature": "thumbnails?: PhotoProvider | false;",
+            "description": "Visible thumbnails only. Array sources default to local, sequential previews."
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "PhotoState",
+        "signature": "export interface PhotoState {\n    readonly view: PhotoView;\n    readonly photos: readonly number[];\n    readonly photo: number | null;\n    readonly pending: number | null;\n    readonly loading: boolean;\n    readonly wipe: number;\n    readonly zoom: number;\n    readonly panX: number;\n    readonly panY: number;\n    readonly error: CalibrationError | PhotoError | null;\n}",
+        "members": [
+          {
+            "name": "view",
+            "signature": "readonly view: PhotoView;"
+          },
+          {
+            "name": "photos",
+            "signature": "readonly photos: readonly number[];"
+          },
+          {
+            "name": "photo",
+            "signature": "readonly photo: number | null;"
+          },
+          {
+            "name": "pending",
+            "signature": "readonly pending: number | null;"
+          },
+          {
+            "name": "loading",
+            "signature": "readonly loading: boolean;"
+          },
+          {
+            "name": "wipe",
+            "signature": "readonly wipe: number;"
+          },
+          {
+            "name": "zoom",
+            "signature": "readonly zoom: number;"
+          },
+          {
+            "name": "panX",
+            "signature": "readonly panX: number;"
+          },
+          {
+            "name": "panY",
+            "signature": "readonly panY: number;"
+          },
+          {
+            "name": "error",
+            "signature": "readonly error: CalibrationError | PhotoError | null;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "PhotoViewerOptions",
+        "signature": "export interface PhotoViewerOptions extends ViewerOptions {\n    /** Default on attaching a collection. In 3D no originals are decoded. */\n    view?: PhotoView;\n    transitions?: boolean;\n    onPhotoChange?: (state: PhotoState) => void;\n}",
+        "members": [
+          {
+            "name": "view",
+            "signature": "view?: PhotoView;",
+            "description": "Default on attaching a collection. In 3D no originals are decoded."
+          },
+          {
+            "name": "transitions",
+            "signature": "transitions?: boolean;"
+          },
+          {
+            "name": "onPhotoChange",
+            "signature": "onPhotoChange?: (state: PhotoState) => void;"
+          }
+        ]
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "PhotoViewer",
+        "signature": "export interface PhotoViewer extends Viewer {\n    readonly photoState: PhotoState;\n    setPhotos<T extends CameraSet>(cameras: T | null, photos?: PhotoSource, options?: PhotoOptions): Promise<void>;\n    clearPhotos(): void;\n    selectPhoto(photo: number): Promise<void>;\n    setView(view: PhotoView): Promise<void>;\n    /** Fraction of the stage with the model superimposed, from 0 to 1. */\n    setWipe(fraction: number): void;\n}",
+        "members": [
+          {
+            "name": "photoState",
+            "signature": "readonly photoState: PhotoState;"
+          },
+          {
+            "name": "setPhotos",
+            "signature": "setPhotos<T extends CameraSet>(cameras: T | null, photos?: PhotoSource, options?: PhotoOptions): Promise<void>;"
+          },
+          {
+            "name": "clearPhotos",
+            "signature": "clearPhotos(): void;"
+          },
+          {
+            "name": "selectPhoto",
+            "signature": "selectPhoto(photo: number): Promise<void>;"
+          },
+          {
+            "name": "setView",
+            "signature": "setView(view: PhotoView): Promise<void>;"
+          },
+          {
+            "name": "setWipe",
+            "signature": "setWipe(fraction: number): void;",
+            "description": "Fraction of the stage with the model superimposed, from 0 to 1."
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "createPhotoViewer",
+        "signature": "export declare function createPhotoViewer(container: HTMLElement, { references, ...options }?: PhotoViewerOptions): PhotoViewer;"
+      }
+    ],
+    "settings.d.ts": [
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import type { Viewer } from './api.js';"
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "mountSettings",
+        "signature": "export declare function mountSettings(viewer: Viewer, signal: AbortSignal): void;"
+      }
+    ],
+    "styles.d.ts": [
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export {};"
+      }
+    ],
+    "viewer.d.ts": [
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { type CoreOptions } from './core.js';"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "signature": "import { type Positions, type Settings, type SettingsPatch, type Viewer } from './api.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export * from './core.js';"
+      },
+      {
+        "kind": "ExportDeclaration",
+        "signature": "export type { ColorLUT, Control, ControlPosition, Positions, Settings, SettingsPatch, MaterialSettings, StudioSettings, Viewer } from './api.js';"
+      },
+      {
+        "kind": "InterfaceDeclaration",
+        "name": "ViewerOptions",
+        "signature": "export interface ViewerOptions extends CoreOptions {\n    /** Show the camera and shading controls. */\n    controls?: boolean;\n    /** Place individual buttons or groups along the stage edges. */\n    positions?: Positions;\n    /** Independent local PNG, JPEG or WebP stills, in display order. */\n    references?: readonly Blob[];\n    /** Set false if the host owns fullscreen or forbids probing the feature. */\n    fullscreen?: boolean;\n    /** Enable a local file picker and drop target. Disabled by default. */\n    openFile?: boolean;\n    /** Optional UI from settings.js. The programmatic API is always available. */\n    settingsPanel?: (viewer: Viewer, signal: AbortSignal) => void;\n    /** Optional inspection panel from inspector.js. */\n    inspectorPanel?: (viewer: Viewer, signal: AbortSignal) => void;\n    /** Offer file selections to a separate local media viewer before loading a model. */\n    handleFiles?: (files: readonly File[], current: () => boolean) => Promise<boolean>;\n    appearance?: SettingsPatch;\n    /** Receive a validated snapshot on edits from the API or settings panel. */\n    onSettingsChange?: (settings: Settings) => void;\n    /** Show the name, triangle count and file size. Defaults to openFile. */\n    showInfo?: boolean;\n    /** @deprecated Accepted for compatibility. The embed no longer adds a wordmark. */\n    branded?: boolean;\n}",
+        "members": [
+          {
+            "name": "controls",
+            "signature": "controls?: boolean;",
+            "description": "Show the camera and shading controls."
+          },
+          {
+            "name": "positions",
+            "signature": "positions?: Positions;",
+            "description": "Place individual buttons or groups along the stage edges."
+          },
+          {
+            "name": "references",
+            "signature": "references?: readonly Blob[];",
+            "description": "Independent local PNG, JPEG or WebP stills, in display order."
+          },
+          {
+            "name": "fullscreen",
+            "signature": "fullscreen?: boolean;",
+            "description": "Set false if the host owns fullscreen or forbids probing the feature."
+          },
+          {
+            "name": "openFile",
+            "signature": "openFile?: boolean;",
+            "description": "Enable a local file picker and drop target. Disabled by default."
+          },
+          {
+            "name": "settingsPanel",
+            "signature": "settingsPanel?: (viewer: Viewer, signal: AbortSignal) => void;",
+            "description": "Optional UI from settings.js. The programmatic API is always available."
+          },
+          {
+            "name": "inspectorPanel",
+            "signature": "inspectorPanel?: (viewer: Viewer, signal: AbortSignal) => void;",
+            "description": "Optional inspection panel from inspector.js."
+          },
+          {
+            "name": "handleFiles",
+            "signature": "handleFiles?: (files: readonly File[], current: () => boolean) => Promise<boolean>;",
+            "description": "Offer file selections to a separate local media viewer before loading a model."
+          },
+          {
+            "name": "appearance",
+            "signature": "appearance?: SettingsPatch;"
+          },
+          {
+            "name": "onSettingsChange",
+            "signature": "onSettingsChange?: (settings: Settings) => void;",
+            "description": "Receive a validated snapshot on edits from the API or settings panel."
+          },
+          {
+            "name": "showInfo",
+            "signature": "showInfo?: boolean;",
+            "description": "Show the name, triangle count and file size. Defaults to openFile."
+          },
+          {
+            "name": "branded",
+            "signature": "branded?: boolean;",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "kind": "FunctionDeclaration",
+        "name": "createViewer",
+        "signature": "export declare function createViewer(container: HTMLElement, { references, ...opts }?: ViewerOptions): Viewer;"
+      }
+    ]
+  }
+}
