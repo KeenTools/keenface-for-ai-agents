@@ -2,6 +2,21 @@
 import type { Navigation } from './api'
 import type { CameraPort } from './port'
 
+// Some embedded browsers deliver a press but deny capture. The receiver
+// can still track local movement until the pointer leaves its surface.
+export function capturePointer(target:Element,id:number) {
+  try { target.setPointerCapture(id) } catch { /* local drag */ }
+}
+
+export function holdsPointer(target:Element,id:number) {
+  try { return target.hasPointerCapture(id) } catch { return false }
+}
+
+export function releasePointer(target:Element,id:number) {
+  if (!holdsPointer(target,id)) return
+  try { target.releasePointerCapture(id) } catch { /* already discarded by the host */ }
+}
+
 function pair(points: Map<number, PointerEvent>) {
   const [a, b] = points.values()
   return {
@@ -30,9 +45,7 @@ export function bindInput(canvas: HTMLCanvasElement, nav: Navigation, signal: Ab
     vx = vy = distance = 0
     canvas.focus({ preventScroll: true })
     if (signal.aborted) return
-    // Some embedded browsers deliver the press but decline capture. Keep
-    // handling movement inside the canvas and stop at its edge in that case.
-    try { canvas.setPointerCapture(e.pointerId) } catch { /* local drag */ }
+    capturePointer(canvas,e.pointerId)
     points.set(e.pointerId, e)
     if (points.size === 2) pinchScale = scale() / pair(points).distance
     canvas.dataset.dragging = ''
@@ -94,10 +107,7 @@ export function bindInput(canvas: HTMLCanvasElement, nav: Navigation, signal: Ab
     vx = vy = distance = 0
   }
   function cancel() {
-    for (const id of points.keys()) {
-      try { if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id) }
-      catch { /* The host already discarded the pointer. */ }
-    }
+    for (const id of points.keys()) releasePointer(canvas,id)
     points.clear()
     vx = vy = distance = 0
     delete canvas.dataset.dragging
@@ -106,7 +116,7 @@ export function bindInput(canvas: HTMLCanvasElement, nav: Navigation, signal: Ab
   window.addEventListener('blur',cancel,{signal})
   canvas.addEventListener('blur',cancel,{signal})
   canvas.addEventListener('pointerleave',e=>{
-    if (points.has(e.pointerId) && !canvas.hasPointerCapture?.(e.pointerId)) release(e)
+    if (points.has(e.pointerId) && !holdsPointer(canvas,e.pointerId)) release(e)
   },{signal})
   canvas.addEventListener('lostpointercapture', release, { signal })
   canvas.addEventListener('pointercancel', release, { signal })

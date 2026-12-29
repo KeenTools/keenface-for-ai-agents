@@ -346,6 +346,39 @@ test('all parts pool area by image and placement, retaining untextured parts on 
   await page.evaluate(()=>viewer.destroy())
 })
 
+test('the UV inspector can pan without pointer capture and stops on interruption',async ({page})=>{
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.name))
+  await open(page)
+  await load(page,panel())
+  await trigger(page).click()
+  await tab(page,'UV').click()
+  const samples=await item(page,'layout').evaluate(async canvas=>{
+    canvas.setPointerCapture=()=>{ throw new DOMException('Unavailable','NotFoundError') }
+    const x=async ()=>{
+      await new Promise(requestAnimationFrame)
+      return canvas.getContext('2d').getTransform().e
+    }
+    const send=(type,clientX)=>canvas.dispatchEvent(new PointerEvent('pointer'+type,{
+      pointerId:31,pointerType:'touch',isPrimary:true,clientX,clientY:80,bubbles:true,buttons:1,
+    }))
+    const result=[]
+    for (const end of ['up','cancel','leave','blur']) {
+      const start=await x()
+      send('down',80)
+      send('move',96)
+      const moved=await x()
+      if (end==='blur') window.dispatchEvent(new Event('blur'))
+      else send(end,96)
+      send('move',120)
+      result.push(moved>start && await x()===moved)
+    }
+    return result
+  })
+  expect(errors).toEqual([])
+  expect(samples).toEqual([true,true,true,true])
+})
+
 test('UV preview measures the selected map transform and can hide interior edges', async ({page})=>{
   await open(page)
   await load(page,panel({edit(j) {

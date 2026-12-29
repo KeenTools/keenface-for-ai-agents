@@ -79,14 +79,14 @@ Gzip level 9, summed across the listed files. The first three entries each inclu
 
 | Files | Gzip |
 | --- | ---: |
-| Core with renderer | 226.6 KiB |
+| Core with renderer | 226.7 KiB |
 | Viewer with renderer and CSS | 247.6 KiB |
-| Photo Match with renderer and CSS | 258.9 KiB |
+| Photo Match with renderer and CSS | 259.0 KiB |
 | Settings and CSS | 10.7 KiB |
-| Inspector and CSS | 17.3 KiB |
+| Inspector and CSS | 17.4 KiB |
 | Format importers | 104.9 KiB |
 | Media module | 85.2 KiB |
-| Viewer with renderer, CSS, settings, inspector and format importers | 380.4 KiB |
+| Viewer with renderer, CSS, settings, inspector and format importers | 380.5 KiB |
 | Self-contained MCP widget, default configuration | 233.2 KiB |
 
 The shared renderer accounts for 160.4 KiB. A host that needs only the basic widget can keep the importers and editors out of the initial page.

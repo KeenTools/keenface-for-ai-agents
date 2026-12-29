@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { channels, type Channel, type Direction, type Mode, type ModelInfo, type Morph, type Part, type UVLayout, type Viewer } from './api.js'
 import { mappedUV, maxUVFaces, maxUVGroups, uvCoverage, uvOutline, uvResolution } from './uv'
+import { capturePointer, holdsPointer, releasePointer } from './input'
 
 const pages = { model:'Model', clips:'Animation', morphs:'Shapes', uv:'UV' } as const
 type Page = keyof typeof pages
@@ -308,10 +309,17 @@ function uvView(viewer:Viewer,panel:HTMLElement,signal:AbortSignal) {
     adjust()
   }
 
+  function stopDrag() {
+    if (!drag) return
+    const {id}=drag
+    drag=undefined
+    releasePointer(canvas,id)
+  }
   function clear() {
+    stopDrag()
     cancelAnimationFrame(scheduled)
     scheduled=0
-    drag=preview=mask=boundaries=undefined
+    preview=mask=boundaries=undefined
     raw=layouts=[]
     map.hidden=true
     map.replaceChildren()
@@ -432,8 +440,8 @@ function uvView(viewer:Viewer,panel:HTMLElement,signal:AbortSignal) {
     e.preventDefault()
   },{signal})
   canvas.addEventListener('pointerdown',e=>{
-    if (e.button!==0 || !e.isPrimary) return
-    canvas.setPointerCapture(e.pointerId)
+    if (drag || e.button!==0 || !e.isPrimary) return
+    capturePointer(canvas,e.pointerId)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY}
   },{signal})
   canvas.addEventListener('pointermove',e=>{
@@ -443,7 +451,14 @@ function uvView(viewer:Viewer,panel:HTMLElement,signal:AbortSignal) {
     drag.x=e.clientX
     drag.y=e.clientY
   },{signal})
-  canvas.addEventListener('lostpointercapture',()=>{drag=undefined},{signal})
+  const release=(e:PointerEvent)=>{ if (drag?.id===e.pointerId) stopDrag() }
+  canvas.addEventListener('pointerup',release,{signal})
+  canvas.addEventListener('pointercancel',release,{signal})
+  canvas.addEventListener('lostpointercapture',release,{signal})
+  canvas.addEventListener('pointerleave',e=>{
+    if (drag?.id===e.pointerId && !holdsPointer(canvas,e.pointerId)) stopDrag()
+  },{signal})
+  window.addEventListener('blur',stopDrag,{signal})
   return {init,clear}
 }
 

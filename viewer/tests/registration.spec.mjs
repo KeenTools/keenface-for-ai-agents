@@ -279,6 +279,30 @@ test('photo strokes use the photo zoom and leave the plate, divider and free orb
   expect(out.adaptive).toBeLessThan(out.fixed*.6)
 })
 
+test('a divider without pointer capture releases a local drag at the edge',async ({page})=>{
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.name))
+  await target(page)
+  const result=await page.locator('.kf-wipe').evaluate(divider=>{
+    divider.setPointerCapture=()=>{ throw new DOMException('Unavailable','NotFoundError') }
+    const send=(type,id,x)=>divider.dispatchEvent(new PointerEvent('pointer'+type,{
+      pointerId:id,pointerType:'touch',isPrimary:true,bubbles:true,clientX:x,clientY:280,buttons:1,
+    }))
+    send('down',7,320)
+    send('move',7,336)
+    const moved=viewer.photoState.wipe
+    send('leave',7,370)
+    send('move',7,430)
+    const stopped=viewer.photoState.wipe
+    send('down',8,336)
+    send('move',8,310)
+    send('up',8,308)
+    return {moved,stopped,next:viewer.photoState.wipe,held:divider.hasAttribute('data-dragging')}
+  })
+  expect(errors).toEqual([])
+  expect(result).toEqual({moved:336/640,stopped:336/640,next:308/640,held:false})
+})
+
 test('the wipe survives touch cancel, subsequent dragging and a two-finger pan and zoom',async ({page,browserName})=>{
   test.skip(browserName!=='chromium','Real touch injection requires Chromium CDP.')
   await target(page)

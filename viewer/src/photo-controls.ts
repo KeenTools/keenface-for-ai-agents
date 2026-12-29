@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { filmstrip, type Thumbnail } from './strip'
+import { capturePointer, holdsPointer, releasePointer } from './input'
 import type { PhotoViewer, PhotoState } from './photo'
 import type { CameraPort } from './port'
 
@@ -80,9 +81,10 @@ export function photoControls(viewer:PhotoViewer, controls:boolean, interactive:
     if (rect.width) viewer.setWipe(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)))
   }
   function end() {
-    if (active !== undefined && divider.hasPointerCapture(active)) divider.releasePointerCapture(active)
+    const id = active
     active = contact = undefined
     delete divider.dataset.dragging
+    if (id !== undefined) releasePointer(divider,id)
   }
   // Browsers can keep :focus-visible after a pointer refocuses a slider.
   // Only actual keyboard navigation should accent the line.
@@ -118,7 +120,7 @@ export function photoControls(viewer:PhotoViewer, controls:boolean, interactive:
     e.preventDefault()
     active = e.pointerId
     divider.dataset.dragging = ''
-    divider.setPointerCapture(e.pointerId)
+    capturePointer(divider,e.pointerId)
     divider.focus({preventScroll:true})
     drag(e)
   }
@@ -128,6 +130,7 @@ export function photoControls(viewer:PhotoViewer, controls:boolean, interactive:
   }
   divider.onpointerup = e => { if (active === e.pointerId) { drag(e); end() } }
   divider.onpointercancel = divider.onlostpointercapture = e => { if (active === e.pointerId) end() }
+  divider.onpointerleave = e => { if (active === e.pointerId && !holdsPointer(divider,active)) end() }
   window.addEventListener('blur',()=>{ end(); pointer() },{signal})
   divider.onkeydown = e => {
     const step = e.shiftKey ? .1 : .01
