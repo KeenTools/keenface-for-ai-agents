@@ -29,7 +29,10 @@ export function bindInput(canvas: HTMLCanvasElement, nav: Navigation, signal: Ab
     if (!camera || points.size >= 2 || e.button > (locked?.active ? 2 : 0)) return
     vx = vy = distance = 0
     canvas.focus({ preventScroll: true })
-    canvas.setPointerCapture(e.pointerId)
+    if (signal.aborted) return
+    // Some embedded browsers deliver the press but decline capture. Keep
+    // handling movement inside the canvas and stop at its edge in that case.
+    try { canvas.setPointerCapture(e.pointerId) } catch { /* local drag */ }
     points.set(e.pointerId, e)
     if (points.size === 2) pinchScale = scale() / pair(points).distance
     canvas.dataset.dragging = ''
@@ -91,11 +94,20 @@ export function bindInput(canvas: HTMLCanvasElement, nav: Navigation, signal: Ab
     vx = vy = distance = 0
   }
   function cancel() {
-    for (const id of points.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+    for (const id of points.keys()) {
+      try { if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id) }
+      catch { /* The host already discarded the pointer. */ }
+    }
     points.clear()
+    vx = vy = distance = 0
     delete canvas.dataset.dragging
   }
   signal.addEventListener('abort',cancel,{once:true})
+  window.addEventListener('blur',cancel,{signal})
+  canvas.addEventListener('blur',cancel,{signal})
+  canvas.addEventListener('pointerleave',e=>{
+    if (points.has(e.pointerId) && !canvas.hasPointerCapture?.(e.pointerId)) release(e)
+  },{signal})
   canvas.addEventListener('lostpointercapture', release, { signal })
   canvas.addEventListener('pointercancel', release, { signal })
   canvas.addEventListener('pointerup', release, { signal })

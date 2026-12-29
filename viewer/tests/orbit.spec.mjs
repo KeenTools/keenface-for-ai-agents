@@ -34,6 +34,38 @@ async function setup(page, options={}) {
   })
 }
 
+test('a host that denies pointer capture still permits dragging and interruption clears the gesture',async ({page})=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await setup(page,{inertia:false})
+  const result=await page.evaluate(async ()=>{
+    const canvas=viewer.canvas
+    canvas.setPointerCapture=()=>{ throw new DOMException('Unavailable','NotFoundError') }
+    const held=()=>canvas.hasAttribute('data-dragging')
+    const yaw=()=>viewer.camera.yaw
+    const turns=[]
+    for (const type of ['blur','pointerleave','pointercancel','lostpointercapture']) {
+      viewer.reset()
+      pointer('down',130,120,2,'touch')
+      pointer('move',180,120,10,'touch')
+      const turned=yaw(), dragging=held()
+      if (type==='blur') window.dispatchEvent(new Event('blur'))
+      else canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,pointerType:'touch'}))
+      pointer('move',220,120,10,'touch')
+      turns.push(dragging && turned!==0 && !held() && yaw()===turned)
+    }
+    pointer('down',80,120)
+    pointer('move',130,120,12)
+    pointer('up',130,120,8)
+    await advance(50)
+    const frames=viewer.frames
+    await advance(500)
+    return {turns,dragging:held(),idle:viewer.frames===frames}
+  })
+  expect(errors).toEqual([])
+  expect(result).toEqual({turns:[true,true,true,true],dragging:false,idle:true})
+})
+
 test('a quick release decelerates at the same rate on uneven clocks and stops drawing',async ({page})=>{
   await setup(page)
   const [steady,uneven,touch]=await page.evaluate(async ()=>{

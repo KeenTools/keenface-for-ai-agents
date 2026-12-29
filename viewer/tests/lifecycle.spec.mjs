@@ -6,6 +6,67 @@ import { panel, cards } from './fixture.mjs'
 const textured = panel().toString('base64')
 const plain = panel({ maps:false }).toString('base64')
 
+test('failed widget setup releases global listeners without notifying a host that got no handle', async ({page}) => {
+  await page.goto('/frame.html')
+  const result = await page.evaluate(async ()=>{
+    const {createViewer} = await import('./viewer.js')
+    const host = document.querySelector('main')
+    const subscriptions = [], errors = [], calls = []
+    const add = EventTarget.prototype.addEventListener
+    const context = HTMLCanvasElement.prototype.getContext
+    EventTarget.prototype.addEventListener = function(type,listener,options) {
+      if ((this===window || this===document) && options?.signal) subscriptions.push([type,options.signal])
+      return add.call(this,type,listener,options)
+    }
+    function attempt(options) {
+      try { createViewer(host,{...options,onChange:()=>calls.push('change')}) }
+      catch (e) { errors.push(e.code ?? e.message) }
+    }
+    try {
+      attempt({renderQuality:'invalid'})
+      attempt({appearance:{contrast:99}})
+      attempt({settingsPanel(){ throw Error('panel') }})
+      attempt({settingsPanel:v=>v.destroy(),inspectorPanel:()=>calls.push('inspector')})
+      HTMLCanvasElement.prototype.getContext = () => null
+      attempt({})
+    } finally {
+      HTMLCanvasElement.prototype.getContext = context
+      EventTarget.prototype.addEventListener = add
+    }
+    await Promise.resolve()
+    const active = subscriptions.filter(([,signal])=>!signal.aborted).map(([type])=>type)
+    return {errors,calls,active,children:host.childElementCount}
+  })
+  expect(result).toEqual({errors:['input','settings','panel','disposed','gpu'],calls:[],active:[],children:0})
+})
+
+test('a panel may start a load before the host gets its handle without early or duplicate notifications', async ({page})=>{
+  await page.goto('/frame.html')
+  const result = await page.evaluate(async encoded=>{
+    const {createViewer} = await import('./viewer.js')
+    const bytes = Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer
+    const events = []
+    for (const start of ['panel','host','later']) {
+      let viewer, loading
+      const changes = []
+      viewer = createViewer(document.querySelector('main'),{
+        settingsPanel(v) { if (start==='panel') loading = v.load(bytes) },
+        onChange(state) {
+          changes.push(!viewer ? 'early' : state.destroyed ? 'closed' : state.loading ? 'loading' : state.model ? 'ready' : 'idle')
+        },
+      })
+      if (start==='later') await Promise.resolve()
+      await (loading ?? viewer.load(bytes))
+      viewer.destroy()
+      viewer.destroy()
+      events.push(changes)
+    }
+    return events
+  },plain)
+  const expected = ['loading','ready','closed']
+  expect(result).toEqual([expected,expected,['idle',...expected]])
+})
+
 test('coalesces input, idles and redraws a replaced hidden model on show', async ({page}) => {
   await sandbox(page)
   await load(page,panel())
@@ -100,6 +161,12 @@ test('last load wins, buffers are snapshotted, all bitmaps and GL objects are re
     v.setMode('wireframe')
     await new Promise(requestAnimationFrame)
     const peak = { ...live }
+    // Switch from the rest bake to live depth and back before replacing.
+    v.setMode('solid')
+    v.setPartVisible(1,false)
+    await new Promise(requestAnimationFrame)
+    v.setPartVisible(1,true)
+    await new Promise(requestAnimationFrame)
     const glError = v.canvas.getContext('webgl2').getError()
     await v.load(decode(b))
     const afterSwap = { ...live }
@@ -139,6 +206,116 @@ test('last load wins, buffers are snapshotted, all bitmaps and GL objects are re
     else expect(stats.made[key]).toBeGreaterThan(0)
     expect(stats.live[key]).toBe(0)
   }
+})
+
+test('an importer can retry or destroy from its abort listener without reviving a superseded load', async ({page}) => {
+  await page.goto('/frame.html')
+  const result = await page.evaluate(async encoded => {
+    const {createViewer} = await import('./viewer.js')
+    const bytes = Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer
+    const outcome = promise => promise.then(model=>model.name,error=>error.name)
+    const frame = () => new Promise(requestAnimationFrame)
+    async function run(retry) {
+      const delayed = Promise.withResolvers()
+      const changes = [], previews = []
+      let latest
+      const v = createViewer(document.querySelector('main'),{
+        importers:[{extensions:['local'],load(_, {signal}) {
+          signal.addEventListener('abort',()=>{
+            if (retry) latest = outcome(v.load(bytes,{name:'latest.glb'}))
+            else v.destroy()
+          },{once:true})
+          // A host converter can take arbitrarily long to release its input.
+          return delayed.promise
+        }}],
+        onChange:state=>changes.push(state.destroyed ? 'destroyed' : state.loading ? 'loading' : state.model?.name),
+        mapPreviews:model=>previews.push(model.name),
+      })
+      const first = outcome(v.load(bytes,{format:'local'}))
+      const second = outcome(v.load(new Blob([bytes]),{name:'superseded.glb'}))
+      const status = await Promise.race([first,frame().then(()=>'blocked')])
+      const skipped = await second
+      if (latest) await latest
+      delayed.resolve(bytes)
+      await frame()
+      const model = v.model?.name ?? null
+      v.destroy()
+      return {status,skipped,model,changes,previews}
+    }
+    return [await run(true),await run(false)]
+  },plain)
+  const canceled = {status:'AbortError',skipped:'AbortError'}
+  expect(result).toEqual([
+    {...canceled,model:'latest.glb',changes:['loading','loading','latest.glb','destroyed'],previews:['latest.glb']},
+    {...canceled,model:null,changes:['loading','destroyed'],previews:[]},
+  ])
+})
+
+test('destroying in a load callback stops the importer, frame and preview callbacks that follow', async ({page}) => {
+  await page.goto('/frame.html')
+  const result = await page.evaluate(async encoded => {
+    const {createViewer} = await import('./viewer.js')
+    const bytes = Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer
+    const results = []
+    for (const stop of ['loading','padding','frame','previews']) {
+      const events = []
+      function record(name) {
+        events.push(name)
+        if (name===stop) v.destroy()
+      }
+      const v = createViewer(document.querySelector('main'),{
+        importers:[{extensions:['local'],async load() { record('import'); return bytes }}],
+        onChange:state=>record(state.destroyed ? 'destroyed' : state.loading ? 'loading' : 'loaded'),
+        padding() { record('padding'); return {left:0,top:0,right:0,bottom:0} },
+        onFrame:()=>record('frame'),
+        mapPreviews:()=>record('previews'),
+      })
+      const status = await v.load(bytes,{format:'local'}).then(()=>'loaded',error=>error.name)
+      await new Promise(requestAnimationFrame)
+      results.push([status,...events])
+    }
+    return results
+  },plain)
+  expect(result).toEqual([
+    ['AbortError','loading','destroyed'],
+    ['AbortError','loading','import','padding','destroyed'],
+    ['AbortError','loading','import','padding','frame','destroyed'],
+    ['AbortError','loading','import','padding','frame','previews','destroyed'],
+  ])
+})
+
+test('synchronous teardown during focus and mode changes is final',async ({page})=>{
+  await page.goto('/frame.html')
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const rows=await page.evaluate(async encoded=>{
+    const {createViewer}=await import('./viewer.js')
+    const host=document.querySelector('main')
+    const rows=[]
+    for (const stop of ['press','button','inspect']) {
+      let terminal=0, captures=0
+      const v=createViewer(host,{onChange:state=>{ if (state.destroyed) terminal++ }})
+      await v.load(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer)
+      const canvas=v.canvas
+      const close=()=>v.destroy()
+      if (stop==='press') {
+        canvas.setPointerCapture=()=>{ captures++ }
+        canvas.addEventListener('focus',close,{once:true})
+        canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:1,buttons:1}))
+      } else if (stop==='button') {
+        const button=host.querySelector('[data-mode=solid]')
+        button.addEventListener('focus',close,{once:true})
+        button.click()
+      } else {
+        canvas.addEventListener('kfinspectchange',close,{once:true})
+        v.setMode('solid')
+      }
+      rows.push([terminal,captures,canvas.hasAttribute('data-dragging'),canvas.isConnected])
+    }
+    return rows
+  },plain)
+  expect(errors).toEqual([])
+  expect(rows).toEqual(Array(3).fill([1,0,false,false]))
 })
 
 test('a failed first GPU draw leaves the old scene active and a retry is clean', async ({page}) => {

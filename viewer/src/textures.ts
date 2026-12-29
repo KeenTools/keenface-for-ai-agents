@@ -17,7 +17,7 @@ const filter = (value:number) => value === 9728 ? NearestFilter : value === 9729
 
 export type LoadedTexture = readonly [WebGLTexture, Texture, number, number, number, number]
 
-function configure(texture:Texture,slot:Slot) {
+function configure(texture:Texture,slot:Slot,anisotropy:number) {
   texture.colorSpace = slot.color ? SRGBColorSpace : NoColorSpace
   texture.flipY = false
   texture.channel = slot.uv
@@ -25,6 +25,9 @@ function configure(texture:Texture,slot:Slot) {
   texture.wrapT = wrap(slot.wrapT)
   texture.minFilter = filter(slot.minFilter)
   texture.magFilter = slot.magFilter === 9728 ? NearestFilter : LinearFilter
+  // Improve glancing views of a portrait without blurring nearest-neighbor art.
+  texture.anisotropy = texture.minFilter === LinearMipmapLinearFilter &&
+    texture.magFilter === LinearFilter ? anisotropy : 1
   texture.generateMipmaps = true
   texture.matrixAutoUpdate = false
   texture.matrix.fromArray(slot.matrix)
@@ -32,6 +35,7 @@ function configure(texture:Texture,slot:Slot) {
 
 export async function uploadTextures(renderer: WebGLRenderer, pool: Resources, file: Parsed,
     scene: Scene, signal: AbortSignal, decoder: Decoder, maxSize: number) {
+  const anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy() || 1)
   const sources = new Map<number, Set<Slot>>()
   const components = new Map<Slot,number>()
   const handles = new Set<WebGLTexture>()
@@ -95,7 +99,7 @@ export async function uploadTextures(renderer: WebGLRenderer, pool: Resources, f
             const component = components.get(slot)!
             if (component >= 0) {
               const configured = new Texture()
-              configure(configured,slot)
+              configure(configured,slot,anisotropy)
               scalar ??= scalarMaps()
               const target = scalar.convert(renderer,create(),configured,w,h,component)
               if (target) {
@@ -110,7 +114,7 @@ export async function uploadTextures(renderer: WebGLRenderer, pool: Resources, f
           for (const slot of list) {
             const texture = pool.own(first ? base : base.clone())
             first = false
-            configure(texture,slot)
+            configure(texture,slot,anisotropy)
             texture.needsUpdate = true
             // Upload synchronously before closing the decoded bitmap. Mip
             // readers use the same GPU allocation as the material.

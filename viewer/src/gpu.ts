@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   AmbientLight, BasicShadowMap, Mesh, MeshDepthMaterial, MeshMatcapMaterial, MeshPhysicalMaterial, PerspectiveCamera, RedFormat, Scene as World,
-  SpotLight, type BufferGeometry, type Material, type WebGLRenderer, WebGLRenderTarget,
+  NeutralToneMapping, SpotLight, type BufferGeometry, type Material, type WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { studio } from './clay'
 import { shadowTarget } from './depth-check'
@@ -93,6 +93,8 @@ export async function upload(renderer:WebGLRenderer, pool:Resources, file:Parsed
         glass = pool.own(target)
     }
     const standard = object instanceof Mesh ? portrait(draw,raw,object,spot,pool) : raw
+    // Points and lines keep their own display transform in Clay.
+    if (!mesh.triangles) standard.toneMapped = false
     object.castShadow = !!mesh.triangles && m.alpha !== 'BLEND'
     object.receiveShadow = !!mesh.triangles
     // A cached depth program can otherwise retain a disposed model's map
@@ -249,7 +251,7 @@ export async function upload(renderer:WebGLRenderer, pool:Resources, file:Parsed
       clay ??= studio(renderer,world,camera,parts.flatMap(part =>
         part.object instanceof Mesh && part.surface !== 'cornea' ? [{...part,object:part.object}] : []),
         capable,pool,rig.clips.length>0 || parts.some(p=>!!p.skin),scene)
-      clay.prepare(display.material?.normalStrength ?? 1)
+      clay.prepare(display.material?.normalStrength ?? 1,rig,inspection.explode)
     }
     for (const part of parts) if (part.object.visible) part.object.material = part.select(mode,inspection)
     reflectFloor?.(renderer,camera,mobile)
@@ -257,7 +259,13 @@ export async function upload(renderer:WebGLRenderer, pool:Resources, file:Parsed
       scattering.setAllowed(!reduced)
       scattering.prepare(renderer,world,camera)
     }
-    renderer.render(world,camera)
+    // Clay is lit in linear space. Apply the same neutral highlight roll-off
+    // as the portrait material, without grading texture diagnostics or wires.
+    const tone = renderer.toneMapping
+    if (mode === 'solid' && !inspection.checker && !inspection.weights && !compatibility)
+      renderer.toneMapping = NeutralToneMapping
+    try { renderer.render(world,camera) }
+    finally { renderer.toneMapping = tone }
     if (wire || inspection.wireOverlay) {
       prepareWire()
       lines!.update(camera,pose,display,gl.drawingBufferWidth,gl.drawingBufferHeight,rig.revision)

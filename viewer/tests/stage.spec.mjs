@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { test, expect } from '@playwright/test'
-import { sandbox, load } from './browser.mjs'
+import { sandbox, load, withoutFloatTargets } from './browser.mjs'
 import { panel, shell } from './fixture.mjs'
 import { Writer } from '../model/pack.mjs'
 
@@ -69,6 +69,36 @@ test('irregular Clay keeps contact under a plate, including after Wire and refle
     return points
   })).toBeGreaterThan(0)
 })
+
+for (const floats of [true,false]) {
+  test('sparse Clay is independent of the first exploded view, float targets '+floats,async ({page})=>{
+    if (!floats) await withoutFloatTargets(page)
+    await sandbox(page,{entrance:false})
+    const info=await load(page,plate([1,1,1]))
+    if (!floats) expect(info.warnings.join(' ')).toContain('Floating-point render targets')
+    const result=await page.evaluate(async()=>{
+      const locations=new WeakSet(), find=gl.getUniformLocation.bind(gl), set=gl.uniform1f.bind(gl)
+      let value
+      gl.getUniformLocation=(program,name)=>{
+        const location=find(program,name)
+        if (location && name==='depthAO') locations.add(location)
+        return location
+      }
+      gl.uniform1f=(location,v)=>{
+        if (locations.has(location)) value=v
+        set(location,v)
+      }
+      const sample=async explode=>{
+        viewer.setInspection({explode})
+        const pixel=await readMode('solid',.5,.49)
+        return {value,pixel}
+      }
+      return [await sample(.001),await sample(0),await sample(.001),await sample(0)]
+    })
+    expect(result.map(frame=>frame.value)).toEqual([1,2,1,2])
+    expect(result.slice(2)).toEqual(result.slice(0,2))
+  })
+}
 
 test('stage values are immutable, atomic and coalesced, including across a model swap',async ({page}) => {
   await sandbox(page,{lighting:{key:{azimuth:0,intensity:20},ambient:.1}})

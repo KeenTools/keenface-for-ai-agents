@@ -73,6 +73,48 @@ test('byte-identical images share storage while sampler and color-space variants
   }
 })
 
+test('anisotropy follows each sampler independently of upload order and scalar packing',async ({page})=>{
+  await sandbox(page)
+  const limit = await page.evaluate(()=>{
+    const ext = gl.getExtension('EXT_texture_filter_anisotropic')
+    if (!ext) return 0
+    const samples = new Map()
+    // At allocation time Three has applied the sampler to the bound texture.
+    for (const key of ['texStorage2D','texImage2D']) {
+      const allocate = gl[key].bind(gl)
+      gl[key] = (...args)=>{
+        allocate(...args)
+        if (args[0]!==gl.TEXTURE_2D || ![gl.SRGB8_ALPHA8,gl.R8].includes(args[2])) return
+        const filter = gl.getTexParameter(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER)
+        const amount = gl.getTexParameter(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT)
+        samples.set(gl.getParameter(gl.TEXTURE_BINDING_2D),[args[2]===gl.R8?'scalar':'color',filter,amount])
+      }
+    }
+    window.readSamples = ()=>{
+      const result = [...samples.values()].sort()
+      samples.clear()
+      return result
+    }
+    return Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
+  })
+  test.skip(!limit,'The device does not expose anisotropic texture filtering.')
+  const shared = reverse=>panel({edit(j,p) {
+    j.textures = [{source:0},{source:0,sampler:0}]
+    j.samplers = [{minFilter:9986,magFilter:9729}]
+    j.materials = [0,1].map(index=>({pbrMetallicRoughness:{baseColorTexture:{index}}}))
+    p.material = Number(reverse)
+    j.meshes[0].primitives.push({...p,material:1-p.material})
+  }})
+  for (const reverse of [false,true]) {
+    await load(page,shared(reverse))
+    expect(await page.evaluate(()=>readSamples())).toEqual([['color',9986,1],['color',9987,limit]])
+  }
+  await load(page,maps(256))
+  expect(await page.evaluate(()=>readSamples())).toEqual([
+    ['color',9987,limit],['scalar',9987,limit],['scalar',9987,limit],
+  ])
+})
+
 test('a failed optional scalar upload falls back to full-size RGBA',async ({page})=>{
   await sandbox(page)
   await page.evaluate(()=>{

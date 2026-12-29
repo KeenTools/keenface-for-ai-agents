@@ -27,9 +27,11 @@ The loader and media entries add their own dependencies. A basic GLB widget does
 
 - Plain scenes render on load, input and resize. Several changes in one event loop turn normally produce one frame. Entrance, inertia, animated clips, turntables and photo transitions request frames while active. A static view needs no animation loop.
 - The initial pose is the one stored in the model. The host or user starts playback. Page visibility pauses continuous motion. The renderer avoids drawing into zero-size canvases.
-- A new load cancels pending work. During replacement, old and staged GPU resources can coexist. For a visible canvas the viewer checks the first draw before releasing the previous scene. A hidden canvas cannot test its first draw until shown.
+- A new load cancels pending work, including a replacement started inside an importer's abort handler. The most recent call wins. A superseded load rejects with `AbortError`. Each widget sends at most one final `destroyed` state. During replacement, old and staged GPU resources can coexist. For a visible canvas the viewer checks the first draw before releasing the previous scene. A hidden canvas cannot test its first draw until shown.
 - The widget keeps the last successful source for WebGL restoration, including any companion files. On component removal call `destroy()`, drop references to the widget and release host-owned object URLs or thumbnails. To reuse a dedicated core canvas, keep `releaseContextOnDestroy:false`.
 - The viewer reports shader, memory and context-loss errors separately. The depth test checks filtered comparison first. The renderer falls back to basic shadow sampling if it works and disables shadows if both tests fail. Skin diffusion and studio reflections require floating-point render targets. Inspect `model.warnings` before relying on optional effects.
+
+Trilinear texture samplers use up to 8× anisotropic filtering, bounded by the device limit. A shared image can have several samplers. Nearest-filtered and single-level samplers keep their own filtering even when an image also supplies a one-channel map.
 
 Rigid instances of one opaque or cutout primitive share draw calls in Material mode. A separate path handles mirrored or sheared transforms, skinned and morphed parts, diagnostics and line overlays. The inspector still exposes individual part visibility. See [pose and shadow behavior](api.md) for normal and tangent updates.
 
@@ -69,7 +71,7 @@ Build once. Open `dist/KeenFace-Check.html` in the browser you are testing. If t
 
 ## Measurements for the Three.js migration
 
-The following measurements used Windows, an NVIDIA GeForce RTX 2080 SUPER, ANGLE D3D11, Chromium 159.0.8154.6, Node 26.13.1 and device pixel ratio 1. Browser caches, graphics drivers, background activity and power management can change the results.
+The download sizes reflect the current build. The timing tables below record the original migration benchmark. Those measurements used Windows, an NVIDIA GeForce RTX 2080 SUPER, ANGLE D3D11, Chromium 159.0.8154.6, Node 26.13.1 and device pixel ratio 1. Browser caches, graphics drivers, background activity and power management can change the results.
 
 ### Download size
 
@@ -77,15 +79,15 @@ Gzip level 9, summed across the listed files. The first three entries each inclu
 
 | Files | Gzip |
 | --- | ---: |
-| Core with renderer | 225.6 KiB |
-| Viewer with renderer and CSS | 246.3 KiB |
-| Photo Match with renderer and CSS | 257.7 KiB |
+| Core with renderer | 226.6 KiB |
+| Viewer with renderer and CSS | 247.6 KiB |
+| Photo Match with renderer and CSS | 258.9 KiB |
 | Settings and CSS | 10.7 KiB |
 | Inspector and CSS | 17.3 KiB |
 | Format importers | 104.9 KiB |
 | Media module | 85.2 KiB |
-| Viewer with renderer, CSS, settings, inspector and format importers | 379.1 KiB |
-| Self-contained MCP widget, default configuration | 232.0 KiB |
+| Viewer with renderer, CSS, settings, inspector and format importers | 380.4 KiB |
+| Self-contained MCP widget, default configuration | 233.2 KiB |
 
 The shared renderer accounts for 160.4 KiB. A host that needs only the basic widget can keep the importers and editors out of the initial page.
 

@@ -122,6 +122,65 @@ test('auto preserves the nearby portrait origin and the object bounds at differe
   }
 })
 
+test('portrait turns keep a fixed pivot and stay clear of asymmetric controls after resize',()=>{
+  const source = panel({maps:false,edit(j,p,w) {
+    // A narrow face with a deep profile, offset from its authored origin.
+    p.attributes.POSITION = w.accessor(new Float32Array([
+      -.45,-1,-.9, .45,-1,.9, .45,1,.9, -.45,1,-.9,
+    ]),'VEC3',{min:[-.45,-1,-.9],max:[.45,1,.9]})
+    j.nodes[0].translation = [.16,.23,.24]
+  }})
+  const model = scene(parseGLB(new Uint8Array(source).buffer),{profile:'portrait'})
+  const {mesh,model:matrix} = model.draws[0]
+  const vertices = Array.from({length:4},(_,i)=>transform(matrix,mesh.points.subarray(i*3,i*3+3)))
+  for (const pitch of [0,18,-27]) {
+    const camera = new Camera(model,{pitch})
+    for (const [w,h,pad] of [[320,440,{left:9,right:68,top:22,bottom:47}],
+        [640,290,{left:65,right:18,top:9,bottom:75}],[230,630,{left:7,right:56,top:78,bottom:40}]]) {
+      const stage = [w,h,pad]
+      const home = camera.matrices(...stage)
+      const pivot = camera.project(home,w,h)
+      close(pivot.x,(w+pad.left-pad.right)/2)
+      let left = w, right = 0, top = h, bottom = 0
+      for (let angle=0; angle<360; angle+=5) {
+        const pose = camera.matrices(...stage)
+        const current = camera.project(pose,w,h)
+        close(current.x,pivot.x)
+        close(current.y,pivot.y)
+        assert.equal(pose.distance,home.distance)
+        for (const vertex of vertices) {
+          const [x,y] = screen(pose,vertex,w,h)
+          left = Math.min(left,x)
+          right = Math.max(right,x)
+          top = Math.min(top,y)
+          bottom = Math.max(bottom,y)
+        }
+        camera.rotate(5,0)
+      }
+      assert.ok(left>=pad.left-.01 && right<=w-pad.right+.01)
+      assert.ok(top>=pad.top-.01 && bottom<=h-pad.bottom+.01)
+      assert.ok(Math.max((right-left)/(w-pad.left-pad.right),(bottom-top)/(h-pad.top-pad.bottom)) > .7)
+      camera.reset()
+      assert.deepEqual(camera.matrices(...stage),home)
+    }
+  }
+})
+
+test('a tall portrait slot retains depth precision for overlapping surfaces',()=>{
+  const model=scene(parseGLB(new Uint8Array(panel({maps:false})).buffer),{profile:'portrait'})
+  const camera=new Camera(model,{yaw:0,fov:10})
+  for (const width of [48,96,240]) {
+    const {view,projection}=camera.matrices(width,4096,{left:8,right:12,top:40,bottom:60})
+    const level=z=>{
+      const p=transform(projection,transform(view,[0,0,z]))
+      assert.ok(Math.abs(p[2])<p[3])
+      return Math.round((p[2]/p[3]+1)*.5*(2**24-1))
+    }
+    assert.ok(level(-1)-level(1)>100_000)
+    assert.notEqual(level(0),level(.001))
+  }
+})
+
 test('remote pivots preserve the opening shot and keep the mesh inside the depth range on a half turn',()=>{
   const model = scene(parseGLB(new Uint8Array(panel({maps:false})).buffer))
   const stage = [501,619,{left:28,right:26,top:23,bottom:67}]

@@ -6,12 +6,12 @@ const units = (touch:boolean) => [touch?36:32,touch?44:40,48,56,68]
 
 // If the next size couldn't hold an expanded rail at the breakpoint, wait
 // until it fits that size too. Growing the host can then only reveal maps.
-export function railHeight(count:number, styles:number, unit:number) {
+export function railHeight(count:number, styles:number, unit:number, separate=false) {
   const steps = units(unit===36 || unit===44)
   let required = 0
   for (let i=steps.indexOf(unit);i<steps.length;i++) {
     const u = steps[i], rim = 2*Math.round(u/12)+2
-    const need = rim+12+(styles+1)*Math.round(u/10)+count*u+2*(edges[i]+u+rim+2)
+    const need = rim+12+(styles+1)*Math.round(u/10)+count*u+2*(edges[i]+(separate?0:u+rim)+2)
     if (required && need<=thresholds[i-1]-margin[i-1]) break
     required = need
   }

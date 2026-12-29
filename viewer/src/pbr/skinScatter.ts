@@ -232,6 +232,7 @@ export class SkinScatter {
   private headBox = new THREE.Box3();
   private restoreMaterial: () => void;
   private allowed = true;
+  private failed = false;
   private restoreShadows: (() => void) | null = null;
 
   constructor(
@@ -312,7 +313,7 @@ export class SkinScatter {
 
   prepare(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
     this.restoreShadows?.();
-    if (!this.settings.scatter || !this.allowed) {
+    if (this.failed || !this.settings.scatter || !this.allowed) {
       this.pass.value = 0;
       return;
     }
@@ -327,7 +328,8 @@ export class SkinScatter {
       this.lightTarget.setSize(w, h);
       for (const target of this.blurTargets) target.setSize(w, h);
       if (![this.lightTarget, ...this.blurTargets].every(target => available(renderer, target))) {
-        this.settings = { ...this.settings, scatter: false };
+        // Editing a material must not revive a rejected framebuffer.
+        this.failed = true;
         this.pass.value = 0;
         this.lightTarget.dispose();
         for (const target of this.blurTargets) target.dispose();

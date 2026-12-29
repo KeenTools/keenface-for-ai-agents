@@ -367,7 +367,8 @@ export interface CoreOptions {
   /** Set to 'focus' when the surrounding page scrolls. */
   wheel?: 'always' | 'focus'
   interactive?: boolean
-  padding?: (width: number, height: number) => Padding
+  /** Reserved CSS pixels around the fitted view. The profile reflects the active framing. */
+  padding?: (width: number, height: number, profile?: Profile) => Padding
   /** Receive channel thumbnails and on-demand source readers after a successful load. */
   mapPreviews?: (model: ModelInfo, tiles: ReadonlyMap<Channel, HTMLCanvasElement>, sources: MapSources) => void
   onChange?: (state: ViewerState) => void

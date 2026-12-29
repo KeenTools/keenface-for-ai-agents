@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { test, expect } from '@playwright/test'
-import { sandbox, similar } from './browser.mjs'
+import { sandbox, similar, withoutFloatTargets } from './browser.mjs'
 import { panel } from './fixture.mjs'
 
 const portrait={profile:'portrait',primitives:[{mesh:0,primitive:0,surface:'skin'}],view:{yaw:0}}
@@ -103,6 +103,136 @@ test('normal strength refreshes Clay without a resize or another mode change',as
     similar(b,d)
     if(result.supported) expect(a).not.toEqual(b)
   }
+})
+
+test('Clay reuses the rest bake until a blendshape moves and restores it on reset',async ({page})=>{
+  await sandbox(page,{entrance:false})
+  const glb=panel({edit(j,p,w) {
+    const delta=new Float32Array([0,0,0, 0,0,.6, 0,0,.6, 0,0,0])
+    p.targets=[{POSITION:w.accessor(delta,'VEC3',{min:[0,0,0],max:[0,0,.6]})}]
+    j.meshes[0].weights=[0]
+  }}).toString('base64')
+  const result=await page.evaluate(async ({glb,portrait})=>{
+    let offscreen=0, neutral=false, baked=false
+    const draw=gl.drawElements.bind(gl), source=gl.shaderSource.bind(gl)
+    gl.drawElements=(...args)=>{
+      if (gl.getParameter(gl.FRAMEBUFFER_BINDING)) offscreen++
+      draw(...args)
+    }
+    gl.shaderSource=(shader,code)=>{
+      if (code.includes('uClayOpen')) baked=true
+      if (code.includes('vec4 clayLight') && /return\s+NeutralToneMapping\s*\(/.test(code)) neutral=true
+      source(shader,code)
+    }
+    await viewer.load(unpack(glb),portrait)
+    const raw=await readMode('baseColor')
+    const rest=await readMode('solid')
+    const frames=[]
+    const sample=async ()=>{
+      offscreen=0
+      await frame()
+      frames.push(offscreen)
+      return samplePixel()
+    }
+    viewer.resize()
+    const still=await sample()
+    viewer.setMorph(0,1)
+    const moved=await sample()
+    viewer.resetMorphs()
+    const reset=await sample()
+    const color=await readMode('baseColor')
+    const supported=!!gl.getExtension('EXT_color_buffer_float')
+    const error=gl.getError()
+    viewer.destroy()
+    return {raw,rest,still,moved,reset,color,frames,baked,neutral,supported,error}
+  },{glb,portrait})
+  expect(result.error).toBe(0)
+  expect(result.moved[3]).toBe(255)
+  similar(result.raw,result.color)
+  similar(result.rest,result.still)
+  similar(result.rest,result.reset)
+  if (result.supported) {
+    expect(result.baked).toBe(true)
+    expect(result.neutral).toBe(true)
+    expect(result.frames).toEqual([0,1,0])
+  }
+})
+
+test('entering Clay on a thin deformed pose does not classify the rest mesh as sparse',async ({page})=>{
+  await sandbox(page,{entrance:false})
+  const glb=panel({edit(j,p,w) {
+    const delta=new Float32Array([0,0,0, 0,0,0, 0,-1.9,0, 0,-1.9,0])
+    p.targets=[{POSITION:w.accessor(delta,'VEC3',{min:[0,-1.9,0],max:[0,0,0]})}]
+    j.meshes[0].weights=[0]
+    j.meshes[0].primitives.push({...p})
+  }}).toString('base64')
+  const result=await page.evaluate(async glb=>{
+    await viewer.load(unpack(glb))
+    viewer.setMorph(0,1)
+    await readMode('solid')
+    let passes=0
+    const draw=gl.drawElements.bind(gl)
+    gl.drawElements=(...args)=>{
+      if (gl.getParameter(gl.FRAMEBUFFER_BINDING)) passes++
+      draw(...args)
+    }
+    const frames=[]
+    const sample=async ()=>{
+      await frame()
+      passes=0
+      viewer.resize()
+      await frame()
+      frames.push(passes)
+      samplePixel()
+    }
+    await sample()
+    viewer.resetMorphs()
+    await sample()
+    viewer.setPartVisible(1,false)
+    await sample()
+    viewer.setPartVisible(1,true)
+    viewer.setInspection({explode:1})
+    await sample()
+    viewer.setInspection({explode:0})
+    await sample()
+    const supported=!!gl.getExtension('EXT_color_buffer_float')
+    viewer.destroy()
+    return {supported,frames}
+  },glb)
+  if (result.supported) expect(result.frames).toEqual([2,0,1,2,0])
+})
+
+for (const floats of [true,false]) test('an error during the first depth pass cannot poison a replacement, float targets '+floats,async ({page})=>{
+  if (!floats) await withoutFloatTargets(page)
+  await sandbox(page,{entrance:false})
+  const result=await page.evaluate(async encoded=>{
+    await viewer.load(unpack(encoded))
+    await readMode('solid')
+    const get=gl.getError.bind(gl), draw=gl.drawElements.bind(gl)
+    let injected=false, pending=false
+    gl.drawElements=(...args)=>{
+      draw(...args)
+      if (!injected && gl.getParameter(gl.FRAMEBUFFER_BINDING)) injected=pending=true
+    }
+    gl.getError=()=>{
+      if (!pending) return get()
+      pending=false
+      return gl.OUT_OF_MEMORY
+    }
+    // With no float matcap the initial frame has already used depth.
+    // Force a new target in both paths before simulating the draw error.
+    document.querySelector('main').style.width='83%'
+    viewer.setInspection({explode:1})
+    viewer.resize()
+    await frame()
+    const clean=!pending
+    gl.drawElements=draw
+    await viewer.load(unpack(encoded))
+    const pixel=await readMode('textured')
+    viewer.destroy()
+    return {injected,clean,alpha:pixel[3]}
+  },panel({maps:false}).toString('base64'))
+  expect(result).toEqual({injected:true,clean:true,alpha:255})
 })
 
 test('textured portraits stay lit after black, bare and transparent replacements',async ({page})=>{

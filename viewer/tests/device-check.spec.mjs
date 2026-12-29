@@ -6,7 +6,9 @@ import { clips } from './multi-clip-fixture.mjs'
 import { panel } from './fixture.mjs'
 
 async function open(page) {
-  test.setTimeout(60_000)
+  // Three motion intervals plus nine rendered stills and GPU readbacks.
+  // Slow software rendering needs a longer test envelope than the samples.
+  test.setTimeout(240_000)
   const url=pathToFileURL(resolve('dist/KeenFace-Check.html')).href
   const issues=[]
   await page.route('**/*',route=>{
@@ -18,14 +20,14 @@ async function open(page) {
   page.on('pageerror',error=>issues.push(error.message))
   await page.setViewportSize({width:390,height:844})
   await page.goto(url)
-  await expect(page.getByRole('button',{name:'Run check'})).toBeEnabled({timeout:15000})
+  await expect(page.getByRole('button',{name:'Run check'})).toBeEnabled({timeout:45_000})
   return issues
 }
 
 async function measure(page) {
   await page.getByRole('button',{name:'Run check'}).click()
   const save=page.getByRole('button',{name:'Save JSON'})
-  await expect(save).toBeEnabled({timeout:40000})
+  await expect(save).toBeEnabled({timeout:180_000})
   const pending=page.waitForEvent('download')
   await save.click()
   const download=await pending

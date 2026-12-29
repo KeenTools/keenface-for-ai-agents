@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { defineConfig } from '@playwright/test'
+import { interactionTimeout, scenarioTimeout } from './tests/timing.mjs'
 
 const port = Number(process.env.KFV_PORT ?? 4173)
 const baseURL = 'http://127.0.0.1:' + port
@@ -11,8 +12,9 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: 'list',
-  timeout: 25_000,
-  use: { baseURL, viewport: { width: 640, height: 560 }, actionTimeout: 5000 },
+  timeout: scenarioTimeout,
+  expect: { timeout: interactionTimeout },
+  use: { baseURL, viewport: { width: 640, height: 560 }, actionTimeout: interactionTimeout },
   projects: engines.map(browserName => ({
     name: browserName,
     use: { browserName, channel: browserName === 'chromium' ? process.env.KFV_CHANNEL ?? 'chromium' : undefined },

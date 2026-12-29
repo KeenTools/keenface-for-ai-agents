@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect } from '@playwright/test'
 
+export function withoutFloatTargets(page) {
+  return page.addInitScript(()=>{
+    const p=WebGL2RenderingContext.prototype, get=p.getExtension
+    p.getExtension=function(name) {
+      return /^EXT_color_buffer_(half_)?float$/.test(name) ? null : get.call(this,name)
+    }
+  })
+}
+
 // frame.html by itself boots no application. Each test owns the only context.
 export async function sandbox(page, options = {}) {
   await page.goto('/frame.html')

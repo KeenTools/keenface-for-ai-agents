@@ -65,7 +65,7 @@ export function scalarMaps() {
   function convert(renderer:WebGLRenderer, source:Texture, output:Texture, w:number,h:number,component:number) {
     const gl = renderer.getContext()
     const target = new WebGLRenderTarget(w,h,{
-      format:RedFormat,depthBuffer:false,generateMipmaps:true,
+      format:RedFormat,depthBuffer:false,generateMipmaps:true,anisotropy:output.anisotropy,
       magFilter:output.magFilter,minFilter:output.minFilter,wrapS:output.wrapS,wrapT:output.wrapT,
     })
     let keep = false

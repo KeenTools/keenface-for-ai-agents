@@ -5,6 +5,7 @@ import {
   type Material, type PerspectiveCamera, type Scene, type Texture, type WebGLRenderer,
 } from 'three'
 import { available, checkGPU, type Resources } from './resources'
+import type { Rig } from './animation'
 import type { Draw } from './scene'
 import { withBakeState } from './pbr/bakeRendererState'
 import { bakeClayMatcap, createClayMatcapMaterial, createClayStudio } from './pbr/clayMatcap'
@@ -59,14 +60,12 @@ type Layer = Draw & { object:Mesh; slots:Slots; raw:Material; depth:()=>Material
 export function studio(renderer:WebGLRenderer, world:Scene, camera:PerspectiveCamera,
     layers:Layer[], capable:boolean, pool:Resources, animated:boolean, scene:import('./scene').Scene) {
   const gl = renderer.getContext() as WebGL2RenderingContext
-  const materials = new Map<Mesh, Material>()
   const open = new Map<Mesh,Texture>()
   let texture:Texture | null = null
   let target:WebGLRenderTarget | undefined
   const uniforms = {
     projection:{value:new Matrix4()}, screenDepth:{value:null as DepthTexture | null}, depthAO:{value:0},
   }
-  let kind = animated || layers.some(p=>p.definition.targets?.length) ? 'depth' : source(layers)
   if (capable) {
     try {
       const dome = createClayStudio(renderer)
@@ -75,21 +74,20 @@ export function studio(renderer:WebGLRenderer, world:Scene, camera:PerspectiveCa
       checkGPU(gl)
     } catch { texture = null }
   }
-  if (kind === 'vertices' && texture) {
+  let kind = animated ? 'depth' : undefined
+  function bakeRestPose() {
     const bake = new ClayOcclusion(layers.map(p => p.object))
     try {
       bake.bakeNeutral(renderer)
       checkGPU(gl)
       bake.openness.forEach((value,i) => open.set(layers[i].object,pool.own(value.clone())))
-    } catch { kind = 'depth' }
+    } catch { open.clear(); kind = 'depth' }
     finally { bake.dispose() }
   }
-  const screen = !open.size
-  const detail:((strength:number)=>void)[] = []
-  for (const layer of layers) {
+  function makeMaterial(layer:Layer,screen:boolean,detail:((strength:number)=>void)[]) {
     const {object,raw,slots}=layer
     const mat = texture
-      ? createClayMatcapMaterial(texture,raw,open.get(object) ?? null)
+      ? createClayMatcapMaterial(texture,raw,screen ? null : open.get(object) ?? null)
       : new MeshMatcapMaterial({side:DoubleSide,color:0xdfdfdf,normalMap:slots[1]?.[1] ?? null})
     const material = pool.own(solid(raw,mat,slots[0]?.[1] ?? null))
     if (mat.normalMap) {
@@ -109,11 +107,43 @@ export function studio(renderer:WebGLRenderer, world:Scene, camera:PerspectiveCa
           .replace('#include <opaque_fragment>', 'outgoingLight *= 1. - .82 * cavity(normal,-vViewPosition);\n#include <opaque_fragment>')
       }
     }
-    materials.set(object,material)
+    return material
   }
+  function variant(screen:boolean) {
+    const detail:((strength:number)=>void)[] = []
+    const materials = new Map<Mesh,Material>()
+    for (const layer of layers) materials.set(layer.object,makeMaterial(layer,screen,detail))
+    return {materials,detail}
+  }
+  // A file can have dozens of shape keys and still display a static head.
+  // Bake only in the original pose. A live edit needs fresh depth, and a
+  // reset can reuse the original bake without repeating the lighting passes.
+  let baked:ReturnType<typeof variant> | undefined, live:typeof baked
+  let active:ReturnType<typeof variant>
+  let revision = 0, deformed = false
   let failed = false
-  function prepare(strength:number) {
-    for (const update of detail) update(strength)
+  function prepare(strength:number,rig:Rig,explode:number) {
+    if (kind !== 'depth' && revision !== rig.revision) {
+      revision = rig.revision
+      deformed = false
+      for (const {weights,initial} of rig.entries.values()) {
+        if (weights.some((value,i)=>value!==initial[i])) { deformed = true; break }
+      }
+    }
+    // The draw buffers contain the current pose. Classifying a flattened
+    // expression on first entry would permanently change the rest shading.
+    const rest = kind !== 'depth' && !deformed && !explode && layers.every(p=>p.object.visible)
+    if (rest && !kind) {
+      kind = source(layers)
+      // Sparse surfaces use the depth texture even without a float matcap.
+      if (kind === 'vertices') {
+        if (texture) bakeRestPose()
+        else kind = 'depth'
+      }
+    }
+    const screen = !rest || !open.size
+    active = screen ? (live ??= variant(true)) : (baked ??= variant(false))
+    for (const update of active.detail) update(strength)
     if (!screen || failed) return
     const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight
     const resized = !target || width !== target.width || height !== target.height
@@ -138,15 +168,17 @@ export function studio(renderer:WebGLRenderer, world:Scene, camera:PerspectiveCa
         camera.layers.mask = before
         for (const {object} of layers) object.layers.disable(5)
       }
+      if (resized) checkGPU(gl)
       uniforms.projection.value.copy(camera.projectionMatrix)
       uniforms.screenDepth.value = target.depthTexture
-      uniforms.depthAO.value = kind === 'sparse' ? 2 : 1
+      uniforms.depthAO.value = rest && kind === 'sparse' ? 2 : 1
     } catch {
       target.dispose()
+      for (let i=0; i<8 && gl.getError()!==gl.NO_ERROR; i++) { /* drain secondary errors */ }
       uniforms.depthAO.value = 0
       uniforms.screenDepth.value = null
       failed = true
     }
   }
-  return {materials,prepare}
+  return {get materials() { return active.materials },prepare}
 }

@@ -22,6 +22,17 @@ function notify<T>(fn: ((data: T) => void) | undefined, data: T) {
   try { fn?.(data) } catch (e) { queueMicrotask(() => { throw e }) }
 }
 
+// A host importer can ignore cancellation. Settle the caller promptly and
+// consume any late result or rejection without letting it reach the parser.
+function importResult(task:Promise<ArrayBuffer>, signal:AbortSignal) {
+  return new Promise<ArrayBuffer>((resolve,reject)=>{
+    const cancel = () => reject(signal.reason)
+    if (signal.aborted) cancel()
+    else signal.addEventListener('abort',cancel,{once:true})
+    Promise.resolve(task).then(resolve,reject).finally(()=>signal.removeEventListener('abort',cancel))
+  })
+}
+
 function readBlob(blob: Blob, signal: AbortSignal) {
   return new Promise<ArrayBuffer>((resolve, reject) => {
     signal.throwIfAborted()
@@ -113,7 +124,9 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
   }
   const live = () => check(!destroyed, 'disposed')
   const centerChanged = () => widget && canvas.dispatchEvent(new Event('kfcenterchange'))
-  const emit = () => {
+  const emit = (final = false) => {
+    // A synchronous event listener may already have destroyed the viewer.
+    if (destroyed && !final) return
     const state = { model, mode, loading: !!pending, error, destroyed }
     notify(options.onChange, state)
   }
@@ -128,7 +141,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
   }
 
   function renderFrame(gpu:GPUScene|undefined, camera:Camera|undefined, view:Mode,
-      mounting?:{ enter:boolean; restoring:boolean; commit(pose?:Pose):void }) {
+      mounting?:{ enter:boolean; restoring:boolean; signal:AbortSignal; commit(pose?:Pose):void }) {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     if (!gpu || !camera || destroyed || lost) return
@@ -153,6 +166,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
     }
     if (delta > 0) {
       if (gpu.rig.advance(delta)) inspectChanged()
+      if (destroyed || lost) return
       if (!gpu.rig.state.playing && !gpu.inspection.turntable) lastTick = 0
       if (gpu.inspection.turntable && !port?.active) camera.rotate(gpu.inspection.turntable*Math.min(delta,.25),0)
     }
@@ -183,7 +197,10 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
     const width = Math.max(1, Math.round(w*dpr)), height = Math.max(1, Math.round(h*dpr))
     renderer.resize(width,height)
     size = [w, h, devicePixelRatio].join('/')
-    const pad = options.padding?.(w, h) ?? { top: h*.08, right: w*.08, bottom: h*.08, left: w*.08 }
+    const pad = options.padding?.(w, h, camera.profile) ?? (camera.profile === 'portrait'
+      ? {top:h*.075, right:w*.1, bottom:h*.225, left:w*.1}
+      : {top:h*.08, right:w*.08, bottom:h*.08, left:w*.08})
+    if (destroyed || lost || mounting?.signal.aborted) return
     if (glide) {
       // Integrate a cubic ease-out by elapsed time. The total turn is the
       // same at 30, 60 or 120 Hz, even when the GPU misses a frame.
@@ -214,7 +231,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
       return
     }
     mounting?.commit(pose)
-    if (destroyed || lost) return
+    if (destroyed || lost || mounting?.signal.aborted) return
     if (port?.capture) {
       // If the optional surface failed, finish in this same paint. A
       // deferred redraw would expose an old pose over the new photograph.
@@ -256,13 +273,18 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
     live()
     check(!lost, 'lost')
     stop()
-    pending?.abort()
+    // An importer's synchronous abort listener can start a newer load or
+    // destroy the viewer. Publish this job first so either action cancels it.
+    const prior = pending
     const job = pending = new AbortController()
     const { signal } = job
+    prior?.abort()
+    signal.throwIfAborted()
     error = null
     emit()
     let staged: GPUScene | undefined
     try {
+      signal.throwIfAborted()
       check(input instanceof ArrayBuffer || input instanceof Blob, 'input')
       settings = snapshot(settings)
       const length = input instanceof Blob ? input.size : input.byteLength
@@ -278,7 +300,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
       const convert = async () => {
         const importer = importers.get(format)
         check(importer,'format')
-        const bytes = await importer.load(source,{name,format,files,signal})
+        const bytes = await importResult(importer.load(source,{name,format,files,signal}),signal)
         signal.throwIfAborted()
         return parseGLB(bytes)
       }
@@ -344,7 +366,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
       clearTimeout(settleTimer)
       const enter = !!options.entrance && !reduce.matches && !document.hidden && info.profile === 'portrait' &&
         !Object.keys(settings.view ?? {}).length && !restoring
-      renderFrame(staged,next,view,{enter,restoring,commit(pose) {
+      renderFrame(staged,next,view,{enter,restoring,signal,commit(pose) {
         signal.throwIfAborted()
         const previous = gpu
         recovered = undefined
@@ -361,13 +383,14 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
           })}
         }
         port?.mounted(parsed,restoring,pose)
-        centerChanged()
-        inspectChanged()
+        if (!signal.aborted) centerChanged()
+        if (!signal.aborted) inspectChanged()
       }})
-      if (options.mapPreviews && gpu && model === info) {
+      if (!signal.aborted && options.mapPreviews && gpu && model === info) {
         const maps = renderer.previews(gpu)
         notify(({tiles,sources}) => options.mapPreviews?.(info,tiles,sources), maps)
       }
+      signal.throwIfAborted()
       return info
     } catch (e) {
       staged?.dispose()
@@ -508,7 +531,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
       renderer.dispose(!!options.releaseContextOnDestroy)
       gpu = camera = restore = recovered = undefined
       model = error = null
-      emit()
+      emit(true)
     },
   }
   const { signal } = life
@@ -543,6 +566,7 @@ export function createCore(canvas: HTMLCanvasElement, options: CoreOptions = {})
     lastTick = 0
     stop()
     pending?.abort()
+    if (destroyed) return
     pending = undefined
     if (gpu) recovered = gpu.snapshot()
     gpu?.dispose()

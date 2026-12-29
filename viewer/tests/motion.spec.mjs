@@ -106,17 +106,45 @@ test('a failed skin or vertex target falls back and cannot poison the next GLB',
       return check(target)
     }
     await viewer.load(unpack(glb),settings)
-    const light=await readMode('textured'),clay=await readMode('solid')
+    const light=await readMode('textured')
+    let retries=0
+    const draw=gl.drawElements.bind(gl)
+    gl.drawElements=(...args)=>{
+      if (gl.getParameter(gl.FRAMEBUFFER_BINDING) &&
+          gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE)!==gl.NONE)
+        retries++
+      draw(...args)
+    }
+    viewer.setSettings({material:{normalStrength:.5}})
+    await frame()
+    gl.drawElements=draw
+    const clay=await readMode('solid')
     gl.checkFramebufferStatus=check
     await viewer.load(unpack(regular))
     const object=await readMode('textured')
     const error=gl.getError()
     viewer.destroy()
-    return {failed,light,clay,object,error}
+    return {failed,light,clay,object,error,retries}
   },[cards().toString('base64'),portrait,panel().toString('base64')])
   expect(result.failed).toBeGreaterThanOrEqual(2)
+  expect(result.retries).toBe(0)
   expect(result.error).toBe(0)
   for (const pixel of [result.light,result.clay,result.object]) expect(pixel[3]).toBe(255)
+})
+
+test('mixed Clay scenes preserve the authored color of auxiliary points',async ({page})=>{
+  await sandbox(page)
+  const points=panel({maps:false,edit(j,p,w) {
+    const POSITION=w.accessor(new Float32Array([0,0,.5]),'VEC3',{min:[0,0,.5],max:[0,0,.5]})
+    j.materials=[{pbrMetallicRoughness:{baseColorFactor:[.12,.23,.08,1]}}]
+    j.meshes[0].primitives.push({mode:0,attributes:{POSITION},material:0})
+  }})
+  const [material,clay]=await page.evaluate(async raw=>{
+    await viewer.load(unpack(raw),{profile:'object'})
+    return [await readMode('textured',.5,.5),await readMode('solid',.5,.5)]
+  },points.toString('base64'))
+  expect(material[1]).toBeGreaterThan(material[0]+15)
+  expect(clay).toEqual(material)
 })
 
 test('reset, unlit surfaces and mixed Clay primitives draw once per change',async ({page})=>{

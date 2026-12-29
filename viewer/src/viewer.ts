@@ -108,8 +108,11 @@ function template(files:boolean, match:boolean) {
     </div>`
 }
 
-function padding(w: number, h: number, controls: boolean) {
-  const side = controls ? Math.min(w * .2, Math.max(64, w * .08)) : w * .05
+function padding(w: number, h: number, controls: boolean, portrait: boolean) {
+  // A regular touch rail occupies 66 CSS pixels including the edge gap.
+  const side = !controls ? w*.05 : portrait ? Math.min(w*.32,Math.max(68,w*.11))
+    : Math.min(w*.2,Math.max(64,w*.08))
+  if (portrait) return {left:side, right:side, top:h*.075, bottom:h*.225}
   const gap = h * (controls ? .15 : .05)
   return { left: side, right: side, top: gap, bottom: gap }
 }
@@ -160,6 +163,7 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
   let open: keyof typeof panel | null = null
   const initial: ViewerState = { mode: 'textured', model: null, error: null, destroyed: false, loading: false }
   let state = initial
+  let initialized = false
 
   let pairedNormals = false
   let folded = false
@@ -207,8 +211,16 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
     root.toggleAttribute('data-low',h<=315)
     root.toggleAttribute('data-limited',h<=315 || w<=700)
     root.toggleAttribute('data-tight',h<Math.max(180,count*unit+(count-1)*Math.round(unit/10)+rim+8))
-    const compact = showMaps && (railHeight(styleCount+mapCount,styleCount,unit)+(folded?8:0)>h ||
-      (positioned && w<unit*6))
+    const total = styleCount+mapCount, space = h-(folded?8:0)
+    const crowded = showMaps && railHeight(total,styleCount,unit)>space
+    // An embedded portrait has an empty lower-left corner. Move the view
+    // controls there before hiding direct map buttons behind an extra tap.
+    const tools = 3+Number(!!opts.inspectorPanel)+Number(!!opts.settingsPanel)
+    const split = crowded && !positioned && !port && !allowFiles && !opts.showInfo &&
+      state.model?.profile==='portrait' && w>=(tools+2)*unit+2*rim &&
+      railHeight(total,styleCount,unit,true)<=space
+    root.toggleAttribute('data-split-tools',split)
+    const compact = showMaps && ((crowded && !split) || (positioned && w<unit*6))
     const moveFocus = folded !== compact && (trigger.matches(':focus') || maps.matches(':focus-within'))
     folded = compact
     root.toggleAttribute('data-fold', folded)
@@ -255,7 +267,7 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
       for (const chip of maps.querySelectorAll('.kf-chip')) chip.replaceChildren()
       caption.replaceChildren()
       root.remove()
-      opts.onChange?.(next)
+      if (initialized) opts.onChange?.(next)
       return
     }
     const replaced = state.model !== model
@@ -313,16 +325,16 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
       showMaps = swatches.some(b => !b.hidden)
       layout()
     }
-    if (next !== initial) opts.onChange?.(next)
+    if (initialized) opts.onChange?.(next)
   }
 
-  container.append(root)
   const display:Display = {settings:initialSettings}
   let viewer!: Viewer
   try {
+    container.append(root)
     const config: CoreOptions & { [displayPort]: Display } = {
       ...opts, [displayPort]:display, wheel: opts.wheel ?? 'focus', releaseContextOnDestroy: opts.releaseContextOnDestroy ?? true,
-      padding: opts.padding ?? ((w, h) => padding(w,h,showControls)),
+      padding: opts.padding ?? ((w, h, profile) => padding(w,h,showControls,profile==='portrait')),
       mapPreviews: showControls ? previews : opts.mapPreviews,
       onChange: update,
     }
@@ -352,10 +364,12 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
       drop.lastChild!.textContent = 'Drop local files'
     }
     opts.settingsPanel?.(viewer,signal)
-    if (showControls) opts.inspectorPanel?.(viewer,signal)
+    if (showControls && !signal.aborted) opts.inspectorPanel?.(viewer,signal)
+    if (signal.aborted) throw new ViewerError('disposed')
     if (opts.onSettingsChange) root.addEventListener('kfsettingschange',()=>opts.onSettingsChange!(viewer.settings),{signal})
   } catch (e) {
     viewer?.destroy()
+    life.abort()
     root.remove()
     throw e
   }
@@ -365,9 +379,11 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
   action('fullscreen').hidden = !canExpand
   popup(null, false)
   update(state)
-  // Give the host its handle first. A load in the same turn has already
-  // delivered a newer state, so never follow it with an idle notification.
-  if (opts.onChange) queueMicrotask(()=>{ if (state===initial) opts.onChange!(initial) })
+  // A panel may start a load during setup. Give the host its handle before
+  // reporting the latest state, and skip it if the host has moved on.
+  initialized = true
+  const startup = state
+  if (opts.onChange) queueMicrotask(()=>{ if (state===startup) opts.onChange!(startup) })
   let choice = 0
   async function local(files: FileList | null) {
     if (!files?.length) return
@@ -425,7 +441,7 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
     const change = document.fullscreenElement === root ? document.exitFullscreen() : root.requestFullscreen()
     change.catch(() => error('Fullscreen is unavailable in this window.'))
   }
-  document.addEventListener('fullscreenchange', () => {
+  if (canExpand) document.addEventListener('fullscreenchange', () => {
     const active = document.fullscreenElement === root
     const b = action('fullscreen')
     b.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen')
@@ -453,6 +469,7 @@ export function createViewer(container: HTMLElement, {references,...opts}: Viewe
     // WebKit does not focus buttons on pointer activation. Keep Escape and
     // arrow navigation inside the active panel on every engine.
     b.focus({ preventScroll: true })
+    if (signal.aborted) return
     if (b.dataset.mode) {
       const mode = b.dataset.mode as Mode
       const repeat = maps.contains(b) && viewer.mode === mode && !viewer.inspection.checker && !viewer.inspection.weights

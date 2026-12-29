@@ -6,6 +6,60 @@ import { png } from '../model/pack.mjs'
 import { panel } from './fixture.mjs'
 import { file, sandbox, load } from './browser.mjs'
 
+test.describe('portrait touch layout',()=>{
+  test.use({hasTouch:true,viewport:{width:260,height:440}})
+  test('a portrait card exposes four direct maps beside its three shading buttons when space permits',async ({page})=>{
+    await page.setViewportSize({width:320,height:440})
+    await sandbox(page,{entrance:false,fullscreen:false})
+    const data=panel({edit(j){
+      j.materials[0].pbrMetallicRoughness.metallicFactor=0
+      delete j.materials[0].extensions.KHR_materials_specular.specularColorTexture
+    }})
+    await page.evaluate(encoded=>viewer.load(unpack(encoded),{profile:'portrait'}),data.toString('base64'))
+    const maps=page.locator('.kf-maps button:visible')
+    const mode=page.locator('[data-mode=roughness]')
+    for (const height of [440,390,300,440,540]) {
+      await page.setViewportSize({width:320,height})
+      if (height===300) {
+        await expect(page.locator('[data-action=maps]')).toBeVisible()
+        continue
+      }
+      await expect(maps).toHaveCount(4)
+      await expect(page.locator('.kf-rail button:visible')).toHaveCount(7)
+      const rail=await page.locator('.kf-rail').boundingBox()
+      const row=await page.locator('.kf-tools').boundingBox()
+      expect(rail.y).toBeGreaterThan(0)
+      expect(rail.y+rail.height).toBeLessThan(height)
+      expect(row.x+row.width<rail.x || rail.y+rail.height<row.y).toBe(true)
+    }
+    await mode.tap()
+    await expect(mode).toHaveAttribute('aria-pressed','true')
+  })
+
+  test('the default orbit envelope clears the shading rail in a narrow card',async ({page})=>{
+    await page.goto('/frame.html')
+    const gaps=await page.evaluate(async encoded=>{
+      const {createViewer}=await import('./viewer.js')
+      const main=document.querySelector('main')
+      let box
+      const v=createViewer(main,{onFrame:b=>{box=b},entrance:false})
+      await v.load(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer,{profile:'portrait',view:{yaw:0}})
+      const gaps=[]
+      for (const width of [260,320,220]) {
+        main.style.width=width+'px'
+        await new Promise(requestAnimationFrame)
+        v.resize()
+        await new Promise(requestAnimationFrame)
+        const left=main.querySelector('.kf-rail').getBoundingClientRect().left
+        gaps.push(left-v.canvas.getBoundingClientRect().left-(box.x+box.width/2))
+      }
+      v.destroy()
+      return gaps
+    },panel({maps:false}).toString('base64'))
+    expect(Math.min(...gaps)).toBeGreaterThan(0)
+  })
+})
+
 test('standalone opens from disk, has no network traffic and accepts a dropped GLB', async ({page}) => {
   const network = [], faults = []
   page.on('request', r => { if (/^https?:/.test(r.url())) network.push(r.url()) })

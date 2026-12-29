@@ -35,15 +35,19 @@ export function createClayStudio(renderer: THREE.WebGLRenderer) {
   scene.add(panel);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const target = pmrem.fromScene(scene, blur);
+  let target: THREE.WebGLRenderTarget;
+  try {
+    target = withBakeState(renderer, () => pmrem.fromScene(scene, blur));
+  } finally {
+    pmrem.dispose();
+    scene.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+    });
+  }
   const texture = target.texture;
-  pmrem.dispose();
-  scene.traverse((node) => {
-    const mesh = node as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry.dispose();
-    (mesh.material as THREE.Material).dispose();
-  });
   const onDispose = () => {
     texture.removeEventListener("dispose", onDispose);
     target.dispose();

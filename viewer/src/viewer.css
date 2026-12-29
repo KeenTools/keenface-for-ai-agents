@@ -468,8 +468,8 @@
 .kfv .kf-error > svg { color: #ffb28a; }
 .kfv .kf-error span { padding: 4px 0; }
 
-.kfv[data-low] .kf-tools { left: var(--edge); right: auto; }
-.kfv[data-low] .kf-tools button::after { left: -3px; right: auto; }
+.kfv:is([data-low],[data-split-tools]) .kf-tools { left: var(--edge); right: auto; }
+.kfv:is([data-low],[data-split-tools]) .kf-tools button::after { left: -3px; right: auto; }
 .kfv[data-low] .kf-caption { display: none; }
 @container viewer (max-width: 290px) {
   .kfv[data-low] .kf-tools [data-action=help] { display: none; }

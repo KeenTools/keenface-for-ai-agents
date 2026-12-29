@@ -4,7 +4,7 @@ import * as vec3 from 'gl-matrix/vec3'
 import { check, num } from './gltf'
 import type { Scene } from './scene'
 
-import type { Center, Direction, FieldOfView, Orbit, Padding, View } from './api'
+import type { Center, Direction, FieldOfView, Orbit, Padding, Profile, View } from './api'
 export type { Padding } from './api'
 
 const directions: Record<Direction, [number,number]> = {
@@ -93,6 +93,53 @@ function fit(scene: Scene, view: mat4) {
     width: Math.max(0.02, right - left), height: Math.max(0.02, top - bottom) }
 }
 
+// Enclose each horizontal slice in its own circle about the orbit axis.
+// Broad shoulders then leave room for the crown without forcing the whole
+// head into a cylinder as wide as the shoulders. Keep only the small envelope.
+function portraitFit(scene: Scene, pivot: vec3, pitch: number) {
+  const bands = Array.from({length:16},()=>({low:Infinity,high:-Infinity,r2:0}))
+  const height = scene.size[1]*scene.scale
+  const point = vec3.create()
+  for (const {mesh,model} of scene.draws) {
+    for (let i=0; i<mesh.size; i++) {
+      const k = (mesh.indices ? mesh.indices[i] : i)*3
+      vec3.set(point,mesh.points[k],mesh.points[k+1],mesh.points[k+2])
+      vec3.transformMat4(point,point,model)
+      const band = bands[Math.max(0,Math.min(bands.length-1,Math.floor((point[1]/height+.5)*bands.length)))]
+      const x = point[0]-pivot[0], y = point[1]-pivot[1], z = point[2]-pivot[2]
+      band.low = Math.min(band.low,y)
+      band.high = Math.max(band.high,y)
+      band.r2 = Math.max(band.r2,x*x+z*z)
+    }
+  }
+  const s = Math.sin(pitch*degrees), c = Math.cos(pitch*degrees)
+  const rings = bands.filter(b=>b.low<=b.high).map(({low,high,r2})=>{
+    const r = Math.sqrt(r2)
+    return {r, depth:Math.max(low*s,high*s), up:c*high+Math.abs(s)*r, down:-c*low+Math.abs(s)*r}
+  })
+  const up = Math.max(.01,...rings.map(b=>b.up)), down = Math.max(.01,...rings.map(b=>b.down))
+  return (width:number, height:number, focal:number, clearance:number, retreat:number) => {
+    // For all yaw angles the maximum of a*sin(yaw)+b*cos(yaw) is hypot(a,b).
+    // Solve the horizontal field of view at the tangent of each circle.
+    const lateral = Math.hypot(2*focal/width,c)
+    const vertical = focal*(up+down)/height
+    let distance = clearance
+    for (const b of rings) {
+      distance = Math.max(distance,b.depth+b.r*lateral,
+        b.depth+c*b.r+vertical*Math.max(b.up/up,b.down/down))
+    }
+    distance *= retreat
+    let half = 0, above = 0, below = 0
+    for (const b of rings) {
+      const d = distance-b.depth, front = d-c*b.r
+      half = Math.max(half,focal*b.r/Math.sqrt(front*(d+c*b.r)))
+      above = Math.max(above,focal*b.up/front)
+      below = Math.max(below,focal*b.down/front)
+    }
+    return {distance, width:2*half, height:above+below, offset:above-below}
+  }
+}
+
 export class Camera {
   readonly home: Orbit
   state: Orbit
@@ -105,14 +152,14 @@ export class Camera {
   private readonly clearance: number
   private distance = 4.8
   private pivot?: { delta: number[]; anchor: number[] }
-  private readonly portrait?: { pivot: vec3; aspect: number; height: number }
+  private readonly portrait?: { pivot: vec3; fit: ReturnType<typeof portraitFit> }
   private readonly frame: ReturnType<typeof fit>
 
   constructor(scene: Scene, view: View = {}, center: Center = 'auto') {
     if (scene.profile === 'portrait' && scene.size[1] > Math.max(...scene.size)*.35 && scene.size[0] > 0) {
-      const { origin, size } = scene
+      const { origin } = scene
       const pivot = vec3.length(origin) < .55 ? origin : vec3.create()
-      this.portrait = { pivot, aspect: size[0] / size[1], height: 2 * size[1] / Math.max(...size) }
+      this.portrait = { pivot, fit:portraitFit(scene,pivot,clamp(num(view.pitch ?? 0),89.9)) }
       view = { ...view, yaw:view.yaw ?? 30 }
     } else if (view.yaw === undefined && view.pitch === undefined) view = { ...view, ...planarView(scene) }
     this.setFOV(view.fov ?? 'auto')
@@ -127,6 +174,8 @@ export class Camera {
     this.centerPoint = this.automatic = this.portrait?.pivot === scene.origin ? zero : scene.worldCenter
     this.setCenter(center)
   }
+
+  get profile(): Profile { return this.portrait ? 'portrait' : 'object' }
 
   // Keep the pivot at its camera-space position when it was selected. At
   // home the two rotations cancel, so even an off-model pivot preserves fit.
@@ -230,25 +279,27 @@ export class Camera {
 
   private framing(w: number, h: number, pad: Padding, intro: number) {
     const relativeZoom = this.state.zoom / this.home.zoom
+    const { left, top, right, bottom } = pad
     if (this.portrait) {
       const portrait = this.portrait
-      const fill = Math.min(.7,.8*w/(h*portrait.aspect))
-      const lift = (1-fill)*.25
-      // A 40 mm portrait lens on a 24 mm high gate.
-      const focal = this.fov === 'auto' ? 40 / 24 : .5 / Math.tan(this.fov * degrees / 2)
-      const retreat = 1+.15*intro
-      const distance = Math.max(this.clearance,retreat * focal * portrait.height / fill)
+      // Use the opening pitch for the whole orbit. Neither the focal length
+      // nor the lens shift follows the moving silhouette as the user drags.
+      const focal = h*(this.fov === 'auto' ? 40 / 24 : .5 / Math.tan(this.fov * degrees / 2))
+      const {distance,width,height,offset} = portrait.fit(Math.max(1,w-left-right),
+        Math.max(1,h-top-bottom),focal,this.clearance,1+.15*intro)
       const { zoom, panX, panY } = this.state
       const pose = intro ? {...this.state,yaw:this.state.yaw-8*intro} : this.state
       const view = look(pose,distance,portrait.pivot)
       const projection = new Float32Array(16)
-      mat4.perspective(projection,2*Math.atan(.5/(focal*zoom)),w/h,.1,distance+4)
-      projection[8] = -2*panX
-      projection[9] = 2*(panY-lift)
-      const height = focal * portrait.height * h * zoom / distance
-      return { projection, view, distance, relativeZoom, bounds:{ x:w*(.5+panX), y:h*(.5-lift+panY), width:height*portrait.aspect,height } }
+      // Narrow frames can put the lens thousands of scene units away.
+      // Keep the depth buffer focused on the model, with room for motion.
+      const reach = Math.max(4,distance*.01)
+      mat4.perspective(projection,2*Math.atan(h/(2*focal*zoom)),w/h,Math.max(.05,distance-reach),distance+reach)
+      projection[8] = (right-left)/w - 2*panX
+      projection[9] = (top-bottom+offset*zoom)/h + 2*panY
+      const x = (w+left-right)/2 + w*panX, y = (h+top-bottom)/2 + h*panY
+      return { projection, view, distance, relativeZoom, bounds:{ x,y,width:width*zoom,height:height*zoom } }
     }
-    const { left, top, right, bottom } = pad
     const frame = this.frame
     const fitScale = Math.min(
       Math.max(1, w - left - right) / frame.width, Math.max(1, h - top - bottom) / frame.height)
