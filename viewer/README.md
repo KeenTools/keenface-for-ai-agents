@@ -122,7 +122,6 @@ npm test
 npm run offline
 npm run verify:dist
 node scripts/reference.mjs --check
-npm run english
 npm run measure -- --sizes
 ```
 

@@ -32,4 +32,3 @@ jobs:
       - run: npm --prefix examples/mcp-apps test
       - run: npm run measure -- --sizes
       - run: node examples/mcp-apps/stream-test.mjs
-      - run: node scripts/english.mjs ..

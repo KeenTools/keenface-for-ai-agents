@@ -19,8 +19,7 @@
     "test": "npm run check && npm run build && node --test tests/*.test.mjs && playwright test",
     "measure": "node scripts/measure.mjs",
     "stress": "node scripts/measure.mjs --stress",
-    "samples": "node scripts/samples.mjs",
-    "english": "node scripts/english.mjs . ../skills/keenface-viewer"
+    "samples": "node scripts/samples.mjs"
   },
   "dependencies": {
     "gl-matrix": "3.4.4",

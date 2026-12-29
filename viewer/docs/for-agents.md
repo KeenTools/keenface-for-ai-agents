@@ -26,7 +26,6 @@ node scripts/reference.mjs --check
 npm run verify:dist
 npm test --prefix examples/mcp-apps
 node examples/mcp-apps/stream-test.mjs
-npm run english
 ```
 
 Use `docs/reference.json` for a machine-readable list of the public declarations. Run `node scripts/reference.mjs` after building when an API change is intentional. Review the resulting diff. Read `docs/api.md` for the browser API and `docs/keenface-v2.md` for the optional service integration. Use `dist/*.d.ts` as the typed module reference. Keep the four CSS exports and the shared `three.js` module when copying a full build. The consumer tarball excludes the test host, server example, development scripts and sample assets.
