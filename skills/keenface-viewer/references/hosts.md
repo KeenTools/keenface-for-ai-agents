@@ -41,6 +41,13 @@ The second command writes `dist/mcp-view.html`. The first command alone produces
 
 ## Authorized Studio widget
 
-The separate stream build uses a short-lived bearer ticket in the tool result's UI metadata. Build the viewer, then run `node examples/mcp-apps/export.mjs` from the viewer directory. The generated `dist-stream.ts` is distributed with LICENSE and THIRD_PARTY_NOTICES. Replace the origin placeholder only with the fixed HTTPS MCP service origin. The host must support MCP Apps, WebGL 2 and the declared connect domain. Run `node examples/mcp-apps/stream-test.mjs` for the simulated host test.
+Use the ticket-based example for one ready, unlocked head in a host that implements the service contract. Run these commands in the viewer package after building.
 
-The server must verify ownership and download permission at issuance and redemption. A recipient can retain any geometry delivered to a browser. For locked previews return a poster and a private Studio link. Never put OAuth tokens, asset URLs or tickets in model-visible content.
+```sh
+node examples/mcp-apps/export.mjs --host-origin=https://chat.example --service-origin=https://mcp.example
+node examples/mcp-apps/stream-test.mjs
+```
+
+Use the actual immediate parent origin, including a sandbox proxy if present. The host default is a fixture. The service default leaves a placeholder. Add `--inspector` when the user needs shape controls. Ship `dist-stream.ts` with the license and notices. Declare the service in `_meta.ui.csp.connectDomains`. Declare supported display modes in `_meta.ui.availableDisplayModes`. The host owns fullscreen and safe areas. In an inline touch view, swipe the right edge to scroll the chat. If the client interrupts a drag, use the rotation and zoom buttons. Confirm that turning, changing modes and resizing retain the same GLB.
+
+Check access at issuance and redemption. The host supplies `_meta.ticket` in the tool result. The widget makes one authorized POST for up to 96 MiB of decoded GLB data. This preview uses `normalY:'auto'`. Keep credentials, tickets and asset URLs out of model-visible content. Use a poster and a private Studio link for a locked head. The example tests a ready result locally. Use the Studio skill for live build progress and retry rules.

@@ -106,7 +106,7 @@ The base viewer reads GLB. The optional formats module uses Three.js addons and 
 
 ## Build and test
 
-Use Node.js 22.13+ and npm. The lockfile pins Three.js and the build tools.
+Run these commands in the directory containing this package's `package.json` (`viewer/` in the combined repository). Use Node.js 22.13+ and npm. The lockfile pins Three.js and the build tools.
 
 ```sh
 npm ci --ignore-scripts
@@ -121,10 +121,12 @@ npm run check
 npm test
 npm run offline
 npm run verify:dist
+node scripts/reference.mjs --check
+npm run english
 npm run measure -- --sizes
 ```
 
-Set `KFV_BROWSERS=chromium,firefox,webkit` for the full browser matrix. Use `npm run samples -- --generated` to exercise the two local models without downloading assets. `npm run measure` checks local load time, motion and idle draws. `npm run stress` opens a generated multi-map GLB near the image budget. The browser, graphics driver, model and canvas dimensions affect the result. Run `npm ci --ignore-scripts --prefix examples/mcp-apps` and `npm test --prefix examples/mcp-apps` after building to exercise the isolated chat host.
+Set `KFV_BROWSERS=chromium,firefox,webkit` for the full browser matrix. Use `npm run samples -- --generated` to exercise the two local models without downloading assets. `npm run measure` checks local load time, motion and idle draws. `npm run stress` opens a generated multi-map GLB near the image budget. The browser, graphics driver, model and canvas dimensions affect the result. Run `npm ci --ignore-scripts --prefix examples/mcp-apps` and `npm test --prefix examples/mcp-apps` after building to exercise the isolated chat host. Run `node examples/mcp-apps/stream-test.mjs` to test the separate [ticket-based widget](examples/mcp-apps/README.md#authorized-studio-widget). Neither test contacts a service. After a deliberate API change, build first, regenerate `docs/reference.json` with `node scripts/reference.mjs` and review the diff.
 
 ## Moving an existing embed to Three.js
 

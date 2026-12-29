@@ -26,7 +26,7 @@ Locate the viewer by its `package.json` name `keenface-viewer`. In a source chec
 
 ## Inspect and verify
 
-1. Check `model.profile`, `model.quality`, `model.modes` and `model.warnings`. For an upright +Z head, use `profile:'portrait'`. Leave ordinary objects on automatic framing or use `profile:'object'`. For a known KeenFace API v2 GLB set `normalY:'up'`.
+1. Check `model.profile`, `model.quality`, `model.modes` and `model.warnings`. For an upright +Z head, use `profile:'portrait'`. Leave ordinary objects on automatic framing or use `profile:'object'`. For a known KeenFace API v2 GLB set `normalY:'up'`. For the ticket-based MCP preview keep `normalY:'auto'` so authored tangents and derivative normals use their intended conventions.
 2. Open **Inspect → Shapes** to search and reset a target, a group or the entire pose. Select by name in the unfiltered data. Pause before editing. A file with shapes may have no timed animation. For motion choose an existing clip under **Animation**. Use **Rest pose** to restore the file pose.
 3. For a face check a blink and an open jaw in Material, Clay and Wireframe. Compare geometry normals with the mapped result. For other models inspect parts, UVs and available maps or weights. Distinguish a missing feature in the file from an unsupported import.
 4. For a pivot request use **Settings → Scene → 3D orbit center**. Keep Auto unless the user specifies Origin or a point in the original GLB world axes and units. Convert node-local coordinates first. The photo camera stays fixed.
