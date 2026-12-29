@@ -34,6 +34,9 @@ async function open(page,memory) {
 }
 
 test('full SPZ draws the omitted point, drops to the motion sample and refines exactly once',async({page})=>{
+  // A CPU renderer can take two minutes to submit these million-point
+  // draws and read the center pixel back after each one.
+  if (process.platform==='linux') test.setTimeout(240_000)
   await open(page,16)
   const first=await page.evaluate(async()=>{
     const info=await media.load(large,{splatQuality:'full'})
