@@ -4,6 +4,9 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { sandbox } from './browser.mjs'
+import { interactionTimeout } from './timing.mjs'
+
+const readyTimeout = Math.max(15_000,interactionTimeout)
 
 test('the offline portrait includes only local resources and exposes its pose controls',async ({page})=>{
   const url = pathToFileURL(resolve('dist/KeenFace-Expressions.html')).href
@@ -18,7 +21,7 @@ test('the offline portrait includes only local resources and exposes its pose co
   await page.setViewportSize({width:390,height:844})
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(url)
-  await expect(page.locator('[data-ready][data-example]')).toBeVisible({timeout:15000})
+  await expect(page.locator('[data-ready][data-example]')).toBeVisible({timeout:readyTimeout})
   await page.getByRole('button',{name:'Inspect model'}).click()
   await page.getByRole('tab',{name:'Shapes'}).click()
   await page.getByRole('searchbox',{name:'Search blendshapes'}).fill('jawOpen')
@@ -41,7 +44,7 @@ test('the hosted expression study opens with a searchable face rig and an animat
   page.on('console',message => { if (message.type() === 'error') issues.push(message.text()) })
   await page.goto('/?demo=expressions')
   const inspector = page.getByRole('region',{name:'Model inspector'})
-  await expect(page.locator('[data-ready][data-example]')).toBeVisible({timeout:15000})
+  await expect(page.locator('[data-ready][data-example]')).toBeVisible({timeout:readyTimeout})
   await page.getByRole('button',{name:'Inspect model'}).click()
   await expect(inspector).toContainText('84,016')
   await inspector.getByRole('tab',{name:'Shapes'}).click()

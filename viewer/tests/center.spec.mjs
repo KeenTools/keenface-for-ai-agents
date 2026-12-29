@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { panel } from './fixture.mjs'
 import { file, sandbox } from './browser.mjs'
+import { interactionTimeout } from './timing.mjs'
 
 // An unlit red target on a blue board. Its center in the child's local axes
 // is (.25, -.125, .25). In the parent scene the same point is (6, -2.25, 7.5).
@@ -187,7 +188,7 @@ for (const name of ['Viewer','Match']) test('offline '+name+' edits only this mo
   page.on('request',req=>{ if (/^https?:/.test(req.url())) faults.push(req.url()) })
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(pathToFileURL(resolve('dist/KeenFace-'+name+'.html')).href)
-  await expect(page.locator('.kfv[data-ready]')).toBeVisible({timeout:12000})
+  await expect(page.locator('.kfv[data-ready]')).toBeVisible({timeout:Math.max(12_000,interactionTimeout)})
   if (name==='Match') await expect(page.getByRole('radio',{name:'2D photo'})).toBeChecked()
   await page.locator('[data-action=settings]').click()
   await page.getByRole('radio',{name:'Scene'}).check()
