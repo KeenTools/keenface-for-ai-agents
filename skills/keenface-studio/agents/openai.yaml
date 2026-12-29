@@ -1,6 +1,6 @@
 interface:
   display_name: "KeenFace Studio"
-  short_description: "Create and export 3D heads with KeenFace Studio MCP"
+  short_description: "Build 3D heads from photos for Blender characters and avatars"
 dependencies:
   tools:
     - type: "mcp"

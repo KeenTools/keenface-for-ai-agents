@@ -34,7 +34,7 @@ Paste this [setup prompt](https://keenface.ai/docs/mcp#coding-agents) into Codex
 
 Select KeenFace in a new chat and paste this [read-only test](https://keenface.ai/docs/mcp#test-connection). It checks access without spending credits.
 
-> Call KeenFace get_account only (no photo search, upload, quote, build or charge). On success, hide account data and ask only "Whose 3D head would you like to build?" in my language. If sign-in is required, guide me through it and retry when I return; never claim to see a separate Studio session. Otherwise say whether the tool is unavailable, the connection failed or access was revoked (if revoked, tell me to choose Allow again in MCP and Connected Apps) and give one next step.
+> Test KeenFace in this chat using only `get_account`. If it works, just confirm the connection in my language. Keep account details private. If it fails, tell me what went wrong and give me one next step.
 
 If the test doesn’t resume after sign-in, select KeenFace in a new chat and paste the test again.
 
@@ -73,11 +73,23 @@ Follow the manual steps for [Grok Build (Cursor)](https://keenface.ai/docs/mcp#c
 
 ## Build a head
 
-Attach a portrait in chat or ask for a private upload link.
+KeenFace builds the textured, rigged head for a realistic character, digital double or 3D avatar. You can add hair and a body separately in Blender. Attach a portrait in chat or ask for a private upload link.
 
-> Build a 3D head for Blender from this portrait. Show me the selected photos and price before you start.
+> Make a realistic 3D avatar for Blender from this portrait. Keep my face recognizable.
 
-Review the selected photos, settings and cost. Once you approve, KeenFace starts the build and reserves one free preview or the quoted credits. Opening the Studio link keeps your head private.
+For a public figure or well-known fictional character, the agent can choose suitable public references when allowed. Say “use only my photos” to limit the selection. Attaching photos, asking for a search or requesting a quote alone won’t start a build.
+
+If the quote offers a free preview for the build you requested, the agent uses one right away. Your app or server may still require confirmation.
+
+To review the selection first, ask the agent to wait.
+
+> Build a digital double from these photos. Show me the selected views and price before you start.
+
+For a paid build, the agent asks before spending from your balance unless you already approved that price or set a credit limit that covers this one build. You can choose your own limit.
+
+> Choose the best views from these photos and build one 3D head. You may spend up to 200 credits from my balance on this build.
+
+If the quote expires or the photos, settings, cost or download terms change, the agent gets a new quote and asks again. A free preview never switches to a paid build automatically. Opening the Studio link keeps your head private.
 
 In chats with [MCP Apps](https://keenface.ai/docs/mcp#recovery), the build card updates in place. It opens a 3D view if you can download that head. For a locked preview, it shows a front image when available. You can also ask for a still image or reopen an existing head.
 
@@ -102,7 +114,7 @@ The [viewer package](viewer/README.md) also includes a JavaScript library and ex
 
 Install any of the three skills separately in your project with the [Skills CLI](https://skills.sh/docs/cli). Installing a skill doesn’t connect your app to KeenFace.
 
-**[KeenFace Studio](skills/keenface-studio/SKILL.md)** helps your agent select photos, get a quote, follow the build and export a head through MCP.
+**[KeenFace Studio](skills/keenface-studio/SKILL.md)** helps your agent match a character’s face from photos, check the cost, follow the build and export a 3D head through MCP.
 
 ```sh
 npx skills add KeenTools/keenface-for-ai-agents --skill keenface-studio
