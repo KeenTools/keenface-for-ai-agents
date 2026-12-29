@@ -173,8 +173,8 @@ export async function checkModules(scripts) {
   assert.deepEqual(exposed,used,'Three.js runtime exports differ from module imports')
 }
 
-// The gzip header records the build OS. Check the page exactly and compare
-// the uncompressed GLB so Linux CI can verify an HTML file made on Windows.
+// Older demos record the build OS in the gzip header. Compare the decoded
+// GLB and the rest of the page separately across compressors and platforms.
 export function checkSample(html, sample) {
   const packed = html.match(/data-encoding="delta8-gzip" id="orbit">([A-Za-z0-9+/=]+)<\/script>/)?.[1]
   assert.ok(packed,'Missing sample encoding')

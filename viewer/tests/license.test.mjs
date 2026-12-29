@@ -24,6 +24,15 @@ test('offline verification tolerates a platform byte and rejects a different emb
   assert.throws(()=>checkSample(page(Buffer.from('another'),3),original),/Embedded model/)
 })
 
+test('standalone builds use the platform-neutral gzip header for both samples', async () => {
+  for (const name of ['Viewer','Match','Expressions','Check']) {
+    const html = await readFile(join('dist','KeenFace-'+name+'.html'),'utf8')
+    const header = html.match(/data-encoding="delta8-gzip" id="orbit">([A-Za-z0-9+/]{16})/)?.[1]
+    assert.ok(header,name)
+    assert.equal(Buffer.from(header,'base64')[9],255,name)
+  }
+})
+
 test('unexpected files and directories block distribution without deleting them',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'glb-output-'))
   const other=join(dir,'extra.js'), folder=join(dir,'unrelated')

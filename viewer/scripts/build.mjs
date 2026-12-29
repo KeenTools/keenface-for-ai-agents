@@ -77,7 +77,11 @@ async function build() {
   function pack(bytes) {
     const delta = Buffer.from(bytes)
     for (let i=delta.length-1;i>=8;i--) delta[i]-=delta[i-8]
-    return gzipSync(delta,{level:9}).toString('base64')
+    const packed = gzipSync(delta,{level:9})
+    // RFC 1952 uses 255 for an unspecified OS. Keep checked-in demos
+    // identical when the same sample is built on different platforms.
+    packed[9] = 255
+    return packed.toString('base64')
   }
   const encoded = pack(model)
   const template = (await readFile('examples/index.html','utf8')).replaceAll('\r\n','\n')
