@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { chromium, firefox, webkit, expect } from '@playwright/test'
+import { chromium, firefox, webkit, expect as assertions } from '@playwright/test'
+import { interactionTimeout } from '../../tests/timing.mjs'
 import { orbit35 } from '../../model/orbit.mjs'
 import { expressionStudy } from '../../model/expression.mjs'
 import { glb } from '../../model/pack.mjs'
@@ -14,6 +15,7 @@ import { notices } from '../../scripts/licenses.mjs'
 import { widget } from './build.mjs'
 import { chunks, decode } from './preview.js'
 
+const expect = assertions.configure({timeout:interactionTimeout})
 // Test the complete artifact in memory so this run never changes a user's dist.
 const html = await widget()
 const withInspector = await widget({inspector:true})
@@ -129,7 +131,7 @@ async function scenario(browser, name, options, reads, payload = '') {
   // set the context offline as soon as the widget has sent its first RPC.
   const delayedOffline = browser.browserType() === firefox
   const page = await browser.newPage({ offline:!delayedOffline, serviceWorkers:'block' })
-  page.setDefaultTimeout(5000)
+  page.setDefaultTimeout(interactionTimeout)
   const faults = []
   page.on('pageerror', () => faults.push('page error'))
   page.on('console', msg => { if (msg.type() === 'error') faults.push('console error') })

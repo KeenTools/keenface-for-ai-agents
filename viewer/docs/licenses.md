@@ -25,7 +25,7 @@ The [portrait rendering sources](../src/pbr/) adapt KeenTools' Three.js skin, ey
 | `formats.js` | [Three.js loaders](https://github.com/mrdoob/three.js/tree/r188/examples/jsm/loaders) and [GLTFExporter](https://github.com/mrdoob/three.js/blob/r188/examples/jsm/exporters/GLTFExporter.js) convert local files. The reviewed graph includes FBX, OBJ/MTL, STL, PLY, BVH, VOX, USD, Collada and 3MF readers, with NURBS, geometry, archive and Meshopt helpers. The local Collada importer rejects TGA sources and the build omits its optional TGA decoder. |
 | `media.js` | [Three.js add-ons](https://github.com/mrdoob/three.js/tree/r188/examples/jsm) read RGBE HDR, OpenEXR, SPLAT, [KSPLAT](https://threejs.org/docs/pages/KSPLATLoader.html), [SPZ](https://github.com/nianticlabs/spz) and Gaussian PLY. The SOG reader, WebGL splat projection, depth ordering, controls and material preview are original. |
 | `settings.js`, `inspector.js` | Original independent panels. These entries carry only the Apache license. The controls use local artwork and system fonts. No icon library, font files, imported presets or LUT assets ship. |
-| Standalone pages and MCP widget | The pages embed modules, CSS and a generated sample compressed with a reversible eight-byte delta filter and gzip. Viewer and Match use Orbit 35. Match adds synthetic photographs. Expressions uses the generated portrait. The MCP widget includes the base viewer and a local protocol client. All exclude the MCP SDK and Zod. |
+| Standalone pages and MCP widget | The pages embed modules, CSS and a generated sample compressed with a reversible eight-byte delta filter and gzip. Viewer and Match use Orbit 35. Match adds synthetic photographs. Expressions uses the generated portrait. The compact, chunked and ticket-based MCP widgets include the base viewer and an original protocol client. The stream variant adds [host display controls](../examples/mcp-apps/display.js) and [touch styles](../examples/mcp-apps/display.css). All exclude the MCP SDK and Zod. |
 | Orbit 35 | [Local generators](../model/) create geometry, lettering, surface maps and vertex shading. The writer uses Node's zlib support for PNG encoding. The GLB embeds the complete Apache-2.0 text in asset extras. |
 | Expression Study | [Local geometry generator](../model/expression.mjs) creates a fictional portrait, materials, expression targets and animation with the same GLB writer as Orbit 35. The Apache-2.0 text is embedded in the GLB. No scan or reference image is used. |
 | AVIF test input | A [4 × 4 solid gray raster](../tests/fixture.mjs) was encoded losslessly with sharp 0.35.6 for the [model](../tests/viewer-features.spec.mjs) and [media](../tests/media.spec.mjs) browser tests. No encoder code or dependency ships with the viewer. |
@@ -51,7 +51,7 @@ The [Three.js core build](https://github.com/mrdoob/three.js/blob/r188/build/thr
 
 ## Development and test inventory
 
-The [zoom probe](../scripts/zoom.mjs), [transition tests](../tests/transition.spec.mjs) and [chat cancellation tests](../examples/mcp-apps/test.mjs) generate test geometry and image patterns from local source using the [fixture writer](../model/pack.mjs). These fixtures are original Apache-2.0 work.
+The [zoom probe](../scripts/zoom.mjs), [transition tests](../tests/transition.spec.mjs), [chat cancellation tests](../examples/mcp-apps/test.mjs) and [stream tests](../examples/mcp-apps/stream-test.mjs) generate test geometry and image patterns from local source using the [fixture writer](../model/pack.mjs). These fixtures are original Apache-2.0 work.
 
 The [root lock](../package-lock.json) contains 41 entries, two runtime packages and 39 development or platform packages. The [MCP Apps lock](../examples/mcp-apps/package-lock.json) contains 16 entries. The initial 49 entries were checked against the public npm registry on 2026-12-17. On 2026-12-21 we checked the eight additions against the registry, verified the archive SHA-512 digests and compared unpacked contents with the Windows x64 installation.
 
@@ -83,7 +83,7 @@ The [MCP Apps lock](../examples/mcp-apps/package-lock.json) contains 16 developm
 
 ## Rechecking a change
 
-Run these commands from the repository root. The audit itself is offline.
+Run these commands from the package directory (`viewer/` in the combined repository). The audit itself is offline.
 
 ```sh
 npm ci --ignore-scripts
@@ -95,7 +95,7 @@ npm run verify:dist
 node --test tests/license.test.mjs
 ```
 
-With a Playwright browser installed, run `npm test --prefix examples/mcp-apps` to build the in-memory host and exercise it against the widget.
+With a Playwright browser installed, run `npm test --prefix examples/mcp-apps` to build the in-memory host and exercise it against the widget. Run `node examples/mcp-apps/stream-test.mjs` for the separate ticket-based widget. Both tests use local responses.
 
 The build stages files in an empty directory. The [asset checks](../scripts/provenance.mjs) reject unexpected files, directories or links in the distribution and compare the unpacked sample byte for byte with the generated GLB. They check camera JSON, PNG structure and decoded scanlines with both standalone builds. They also verify inline CSP hashes, license notices and the absence of external scripts and stylesheets.
 

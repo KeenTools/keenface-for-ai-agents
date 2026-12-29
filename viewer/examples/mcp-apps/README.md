@@ -5,7 +5,7 @@ This local example builds one self-contained HTML resource for a chat host. A to
 
 ## Build a widget
 
-Use the repository's [build instructions](../../README.md#build-and-test) first. Run the following commands at the repository root.
+Use the repository's [build instructions](../../README.md#build-and-test) first. Run the following commands from the package directory (`viewer/` in the combined repository).
 
 ```sh
 npm run build --prefix examples/mcp-apps
@@ -30,7 +30,7 @@ Both tools belong to this example. The embedding application implements the matc
 
 In the inspector variant, the user can search long animation lists, seek to a time in seconds and choose **Play all** for clips that move different nodes. These controls operate inside the widget. The MCP host receives no clip names or playback state and cannot issue playback commands.
 
-All builds accept a single self-contained GLB. They decode one image at a time and limit uploaded texture edges to 2,048 pixels. No file picker, fullscreen request, format importer, media player, host SDK or sample model travels in the artifact. The inline script and style hashes are derived from the exact emitted content. The widget's content security policy blocks network connections.
+The default and chunked builds accept a single self-contained GLB. They decode one image at a time and limit uploaded texture edges to 2,048 pixels. No file picker, fullscreen request, format importer, media player, host SDK or sample model travels in the artifact. The inline script and style hashes are derived from the exact emitted content. Their content security policy blocks network connections. The separate [ticket-based build](#authorized-studio-widget) allows one fixed service origin.
 
 ## Connect a trusted host
 
@@ -100,6 +100,33 @@ For web pages that need multiple loads or alternate formats, use the separate [i
 
 ## Authorized Studio widget
 
-The separate stream build uses a short-lived bearer ticket in the tool result's UI metadata. Build the viewer, then run `node examples/mcp-apps/export.mjs` from the viewer directory. The generated `dist-stream.ts` is distributed with LICENSE and THIRD_PARTY_NOTICES. Replace the origin placeholder only with the fixed HTTPS MCP service origin. The host must support MCP Apps, WebGL 2 and the declared connect domain. Run `node examples/mcp-apps/stream-test.mjs` for the simulated host test.
+Use this variant to display **one ready, unlocked head**. It expects a host and a service that already issue and redeem short-lived tickets. The example does not sign in, poll a build, request a purchase or generate an image. For a queued build use the host's progress UI. For a locked preview return a picture and a private Studio link in the chat. Anyone who receives geometry in a browser can retain it.
 
-The server must verify ownership and download permission at issuance and redemption. A recipient can retain any geometry delivered to a browser. For locked previews return a poster and a private Studio link. Never put OAuth tokens, asset URLs or tickets in model-visible content.
+After the viewer build, run the exporter with the exact HTTPS origins of the immediate parent bridge and the model service. They play different roles. A sandbox proxy can be the parent even when the chat uses another domain.
+
+```sh
+node examples/mcp-apps/export.mjs --host-origin=https://chat.example --service-origin=https://mcp.example
+node examples/mcp-apps/stream-test.mjs
+```
+
+The exporter writes `dist-stream.ts` with a `widgetHtml` string. Distribute it with `LICENSE` and `THIRD_PARTY_NOTICES`. Add `--inspector` for pose and animation controls. Omitting the host selects the local fixture `https://host.example`. Omitting the service leaves the literal `__KF_ORIGIN__` in the endpoint and content security policy for a trusted build step. Never derive either origin from tool input or results.
+
+1. Serve the resource on its own origin. In the resource's `_meta.ui`, declare `csp.connectDomains` containing only the chosen service origin and `availableDisplayModes: ['inline','fullscreen']` if supported. The viewer also advertises its modes at initialization for older clients. Only the immediate parent can complete the [MCP Apps handshake](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx). Include `hostInfo`, `hostCapabilities` and `hostContext` in the response. An empty context works for inline display.
+2. After initialization send one successful `ui/notifications/tool-result`. Issue a ticket of 32–2048 ASCII letters, digits, hyphens or underscores. Keep it in UI-only metadata. If the host sent a `show_head` input, return the matching `structuredContent.headId`. That field alone is sufficient for a direct selection. For `retry_failed_head`, identify the tool in `hostContext.toolInfo.tool.name` and return the original failed ID in `retryOf` alongside the new `headId`. A ready build card can also supply its status as shown below. Legacy results with only a ticket work when the host did not send an explicit selection.
+
+```js
+const params = {
+  content: [],
+  structuredContent: {
+    headId, interactive: true,
+    status: { state: 'ready', downloadsUnlocked: true }
+  },
+  _meta: { ticket }
+}
+```
+
+3. The widget makes one `POST /mcp/viewer` with a bearer ticket. It omits cookies and referrer, disables the cache and rejects redirects. Allow the widget origin and the `Authorization` header in CORS. Return a self-contained GLB with status 200, type `model/gltf-binary` and `Cache-Control: private, no-store`. Both the declared transfer size and decoded body must fit 96 MiB. The browser checks the GLB's internal length against the decoded bytes. A compressed HTTP response can declare a different length.
+4. The handshake has 15 seconds. After 75 seconds without a result the widget shows a waiting message and can still accept a late first result. Transfer and rendering together have 90 seconds from ticket delivery. Cancellation or teardown aborts the request and releases the viewer. Duplicate grants cannot restart it.
+5. Fullscreen uses `ui/request-display-mode` on a user action and follows host context changes. Resizing preserves the camera and selected shading. On touch screens drag the model to orbit, or swipe the right edge to scroll the surrounding conversation. If a host cancels a touch or pen drag, the widget offers rotation and zoom buttons in the same viewport. Close them or press Escape to bring back the regular view controls. The help panel also offers step controls. The viewer uses `normalY:'auto'` for this preview. For a known API v2 file follow the [API v2 guide](../../docs/keenface-v2.md).
+
+Check ownership, download rights and expiration on the server at issuance and redemption. Client checks only reject contradictory results. Keep OAuth tokens, model URLs and tickets out of chat text, structured content and logs. The local test simulates the host and service with generated models, including compressed responses, access denial, late messages, cancellation and display changes. It never connects to a live account.
